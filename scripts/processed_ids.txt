@@ -109,3 +109,5 @@
 2026-11-26	include	doi:10.1109/iros61738.2026.11776219	Physics-Incorporated Sim-to-Real Image Synthesis for Pose and Depth Estimation of Microrobots
 2026-11-26	include	doi:10.1109/iros61738.2026.11776800	A Hierarchical Navigation Framework for Microrobot Swarms in Unknown Vascular Networks via Local Perception
 2026-11-26	exclude	doi:10.1109/iros61738.2026.11776410	ST-GRL: Spatiotemporal Cognitive Graph Reinforcement Learning for Scalable Multi-Robot Collaborative Exploration
+2026-12-02	exclude	doi:10.3390/modelling7060273	A Novel Variable Airgap Topology for Enhancing Constant-Force Characteristics in Moving-Iron Proportional Electromagnetic Actuators
+2026-12-02	exclude	doi:10.2174/0131173640521408261103140612	Next-generation Healthcare through Bionanorobotics and Smart Nanomachines
