@@ -111,3 +111,4 @@
 2026-11-26	exclude	doi:10.1109/iros61738.2026.11776410	ST-GRL: Spatiotemporal Cognitive Graph Reinforcement Learning for Scalable Multi-Robot Collaborative Exploration
 2026-12-02	exclude	doi:10.3390/modelling7060273	A Novel Variable Airgap Topology for Enhancing Constant-Force Characteristics in Moving-Iron Proportional Electromagnetic Actuators
 2026-12-02	exclude	doi:10.2174/0131173640521408261103140612	Next-generation Healthcare through Bionanorobotics and Smart Nanomachines
+2026-12-03	exclude	doi:10.1103/nmjt-7rqh	Emergent chirality and phase behavior of intelligent active Brownian particles with misaligned visual perception
