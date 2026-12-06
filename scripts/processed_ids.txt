@@ -112,3 +112,5 @@
 2026-12-02	exclude	doi:10.3390/modelling7060273	A Novel Variable Airgap Topology for Enhancing Constant-Force Characteristics in Moving-Iron Proportional Electromagnetic Actuators
 2026-12-02	exclude	doi:10.2174/0131173640521408261103140612	Next-generation Healthcare through Bionanorobotics and Smart Nanomachines
 2026-12-03	exclude	doi:10.1103/nmjt-7rqh	Emergent chirality and phase behavior of intelligent active Brownian particles with misaligned visual perception
+2026-12-06	maybe	doi:10.1016/j.surfcoat.2026.134226	Thin-layered multi-material compliant parallel smart microsystem with low-voltage electromagnetic actuation for precision 3D manipulation
+2026-12-06	include	doi:10.1016/j.jer.2026.12.002	Safety-Guided PPO Reinforcement Learning for Magnetic Microrobot Navigation in Simplified 2D Branching Vascular-Like Networks

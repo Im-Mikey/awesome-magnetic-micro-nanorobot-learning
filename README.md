@@ -6,7 +6,7 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 
 **Daily updates.** A [free bot](.github/workflows/daily-update.yml) searches arXiv, OpenAlex, Crossref, PubMed and Semantic Scholar every day. Between them these sources index journals and conferences from all major publishers, including IEEE, Springer Nature, Wiley, Elsevier, ACS, RSC and MDPI. Papers the bot is unsure about wait for review in [NEW_PAPERS.md](NEW_PAPERS.md). Keyword search still misses some papers, so suggestions are welcome.
 
-> 151 core papers + 77 related papers, 18 with open-source code (8%). Last updated: 2026-11-26.
+> 152 core papers + 77 related papers, 18 with open-source code (8%). Last updated: 2026-12-06.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/paper_growth_dark.svg">
@@ -25,7 +25,7 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 
 | Year      |    Core | Related | RL & imitation learning | Deep learning | Language & foundation models | Other ML & optimisation |
 | --------- | ------: | ------: | ----------------------: | ------------: | ---------------------------: | ----------------------: |
-| 2026*     |      60 |      17 |                      31 |            25 |                            5 |                      16 |
+| 2026*     |      61 |      17 |                      32 |            25 |                            5 |                      16 |
 | 2025      |      29 |      23 |                      25 |            16 |                            2 |                       9 |
 | 2024      |      24 |       7 |                       8 |            12 |                            0 |                      11 |
 | 2023      |      14 |       4 |                       7 |             7 |                            0 |                       4 |
@@ -35,9 +35,9 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 | 2019      |       2 |       3 |                       3 |             1 |                            0 |                       1 |
 | 2018      |       0 |       3 |                       0 |             2 |                            0 |                       1 |
 | 2017      |       0 |       3 |                       2 |             1 |                            0 |                       0 |
-| **Total** | **151** |  **77** |                  **90** |        **77** |                        **7** |                  **54** |
+| **Total** | **152** |  **77** |                  **91** |        **77** |                        **7** |                  **54** |
 
-\* 2026 counts run to November. Learning methods are assigned from titles and abstracts by keyword rules, so treat them as approximate.
+\* 2026 counts run to December. Learning methods are assigned from titles and abstracts by keyword rules, so treat them as approximate.
 
 <!-- stats-table:end -->
 
@@ -46,7 +46,7 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 ## Contents
 
 - [Surveys and Perspectives](#surveys-and-perspectives) (17)
-- [Control and Navigation](#control-and-navigation) (40)
+- [Control and Navigation](#control-and-navigation) (41)
 - [Locomotion and Gait Learning](#locomotion-and-gait-learning) (5)
 - [Manipulation and Cargo Delivery](#manipulation-and-cargo-delivery) (6)
 - [Swarms and Multi-Robot Control](#swarms-and-multi-robot-control) (18)
@@ -89,6 +89,7 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 
 *Learning-based closed-loop control of individual magnetic micro/nanorobots: reinforcement learning, learned and adaptive controllers, disturbance and flow rejection, sim-to-real.*
 
+- [Safety-Guided PPO Reinforcement Learning for Magnetic Microrobot Navigation in Simplified 2D Branching Vascular-Like Networks](https://doi.org/10.1016/j.jer.2026.12.002) - Journal of Engineering Research 2026.12.
 - [Ferrofluid Shape Control with Deep Reinforcement Learning](https://arxiv.org/abs/2611.25232) - arXiv 2026.11.
 - [Model Predictive Control for Magnetically Actuated Cellbots](https://doi.org/10.1002/adrr.70182) - Advanced Robotics Research 2026.10.
 - [Machine-learned topological transport of magnetic colloids](https://arxiv.org/abs/2610.17344) - arXiv 2026.10.
