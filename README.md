@@ -6,7 +6,7 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 
 **Daily updates.** A [free bot](.github/workflows/daily-update.yml) searches arXiv, OpenAlex, Crossref, PubMed and Semantic Scholar every day. Between them these sources index journals and conferences from all major publishers, including IEEE, Springer Nature, Wiley, Elsevier, ACS, RSC and MDPI. Papers the bot is unsure about wait for review in [NEW_PAPERS.md](NEW_PAPERS.md). Keyword search still misses some papers, so suggestions are welcome.
 
-> 152 core papers + 77 related papers, 18 with open-source code (8%). Last updated: 2026-12-06.
+> 152 core papers + 78 related papers, 18 with open-source code (8%). Last updated: 2026-12-09.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/paper_growth_dark.svg">
@@ -25,7 +25,7 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 
 | Year      |    Core | Related | RL & imitation learning | Deep learning | Language & foundation models | Other ML & optimisation |
 | --------- | ------: | ------: | ----------------------: | ------------: | ---------------------------: | ----------------------: |
-| 2026*     |      61 |      17 |                      32 |            25 |                            5 |                      16 |
+| 2026*     |      61 |      18 |                      33 |            25 |                            5 |                      16 |
 | 2025      |      29 |      23 |                      25 |            16 |                            2 |                       9 |
 | 2024      |      24 |       7 |                       8 |            12 |                            0 |                      11 |
 | 2023      |      14 |       4 |                       7 |             7 |                            0 |                       4 |
@@ -35,7 +35,7 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 | 2019      |       2 |       3 |                       3 |             1 |                            0 |                       1 |
 | 2018      |       0 |       3 |                       0 |             2 |                            0 |                       1 |
 | 2017      |       0 |       3 |                       2 |             1 |                            0 |                       0 |
-| **Total** | **152** |  **77** |                  **91** |        **77** |                        **7** |                  **54** |
+| **Total** | **152** |  **78** |                  **92** |        **77** |                        **7** |                  **54** |
 
 \* 2026 counts run to December. Learning methods are assigned from titles and abstracts by keyword rules, so treat them as approximate.
 
@@ -57,7 +57,7 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 - [Foundation Models and LLMs](#foundation-models-and-llms) (7)
 - [Simulators, Datasets and Benchmarks](#simulators-datasets-and-benchmarks) (5)
 - [Hardware and Software Platforms](#hardware-and-software-platforms) (3)
-- [Related: Learning for Other Microswimmers and Active Matter](#related-learning-for-other-microswimmers-and-active-matter) (47)
+- [Related: Learning for Other Microswimmers and Active Matter](#related-learning-for-other-microswimmers-and-active-matter) (48)
 - [Related: Magnetic Continuum Robots, Catheters and Capsules](#related-magnetic-continuum-robots-catheters-and-capsules) (30)
 - [Acknowledgements](#acknowledgements)
 
@@ -313,6 +313,7 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 
 #### Simulated microswimmers and active matter
 
+- [Transport barriers for microswimmers in vortical flow](https://doi.org/10.1103/8dbk-lcpl) - Physical Review Research 2026.12. [arXiv](https://arxiv.org/abs/2509.16430)
 - [Model inference from fluid flow in continuum theories of active matter](https://doi.org/10.1103/st8r-wrrd) - Physical Review E 2026.11. [arXiv](https://arxiv.org/abs/2607.20100)
 - [Wall detection for a microswimmer in Stokesian flows by using hydrodynamic signals](https://doi.org/10.1039/d6sm00517a) - Soft Matter 2026.09.
 - [A critical assessment of reinforcement learning methods for microswimmer navigation in complex flows](https://doi.org/10.1140/epje/s10189-025-00522-2) - EPJ E 2025.10. [arXiv](https://arxiv.org/abs/2505.05525)
