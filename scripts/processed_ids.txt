@@ -116,3 +116,7 @@
 2026-12-06	include	doi:10.1016/j.jer.2026.12.002	Safety-Guided PPO Reinforcement Learning for Magnetic Microrobot Navigation in Simplified 2D Branching Vascular-Like Networks
 2026-12-08	exclude	doi:10.3390/gels12121118	3D Micro/Nano-Printing of Magnetic Soft Micro/Nanorobots
 2026-12-09	include	arxiv:2509.16430;doi:10.1103/8dbk-lcpl	Transport barriers for microswimmers in vortical flow
+2026-12-10	exclude	doi:10.26599/nr.2026.94909378	From hardware integration to physical intelligence: the evolution of perception in miniature robots
+2026-12-10	exclude	doi:10.1063/5.0355636	Reinforcement-learning-based navigation of squirmers in the wake of a circular cylinder
+2026-12-10	exclude	arxiv:2505.05420;doi:10.1088/2634-4386/aecc6c	Reservoir computing with active matter, Part I: Robustly optimal intrinsic dynamics
+2026-12-10	exclude	doi:10.5281/zenodo.24989750	The Apeiron Engineering Compendium: Unified Technical Portfolio Across Microfluidic Hardware, Space Propulsion, Solar Optics, Energy Storage, Biomedical Microrobotics, Molecular Computing, and Resilient Edge AI
