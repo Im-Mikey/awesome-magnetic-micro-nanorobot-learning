@@ -120,3 +120,4 @@
 2026-12-10	exclude	doi:10.1063/5.0355636	Reinforcement-learning-based navigation of squirmers in the wake of a circular cylinder
 2026-12-10	exclude	arxiv:2505.05420;doi:10.1088/2634-4386/aecc6c	Reservoir computing with active matter, Part I: Robustly optimal intrinsic dynamics
 2026-12-10	exclude	doi:10.5281/zenodo.24989750	The Apeiron Engineering Compendium: Unified Technical Portfolio Across Microfluidic Hardware, Space Propulsion, Solar Optics, Energy Storage, Biomedical Microrobotics, Molecular Computing, and Resilient Edge AI
+2026-12-11	exclude	doi:10.1016/j.jcis.2026.142190	Self-Fueled hollow ZIF-8 micromotors for field-free autonomous propulsion
