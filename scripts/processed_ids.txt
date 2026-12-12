@@ -121,3 +121,6 @@
 2026-12-10	exclude	arxiv:2505.05420;doi:10.1088/2634-4386/aecc6c	Reservoir computing with active matter, Part I: Robustly optimal intrinsic dynamics
 2026-12-10	exclude	doi:10.5281/zenodo.24989750	The Apeiron Engineering Compendium: Unified Technical Portfolio Across Microfluidic Hardware, Space Propulsion, Solar Optics, Energy Storage, Biomedical Microrobotics, Molecular Computing, and Resilient Edge AI
 2026-12-11	exclude	doi:10.1016/j.jcis.2026.142190	Self-Fueled hollow ZIF-8 micromotors for field-free autonomous propulsion
+2026-12-12	exclude	doi:10.5281/zenodo.25108050	Brain Cybersecurity for Nanorobot Telekinesis Avatar
+2026-12-12	exclude	arxiv:2607.03893;doi:10.1016/j.ijsolstr.2026.114482	Morphology-property interplay in chemo-mechanics of ion-intercalation active particles
+2026-12-12	exclude	arxiv:2511.07133;doi:10.1038/s41467-026-79768-z	Scattering-induced mode chirality in ring resonators
