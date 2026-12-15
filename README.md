@@ -6,7 +6,7 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 
 **Daily updates.** A [free bot](.github/workflows/daily-update.yml) searches arXiv, OpenAlex, Crossref, PubMed and Semantic Scholar every day. Between them these sources index journals and conferences from all major publishers, including IEEE, Springer Nature, Wiley, Elsevier, ACS, RSC and MDPI. Papers the bot is unsure about wait for review in [NEW_PAPERS.md](NEW_PAPERS.md). Keyword search still misses some papers, so suggestions are welcome.
 
-> 152 core papers + 78 related papers, 18 with open-source code (8%). Last updated: 2026-12-09.
+> 152 core papers + 79 related papers, 18 with open-source code (8%). Last updated: 2026-12-15.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/paper_growth_dark.svg">
@@ -25,7 +25,7 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 
 | Year      |    Core | Related | RL & imitation learning | Deep learning | Language & foundation models | Other ML & optimisation |
 | --------- | ------: | ------: | ----------------------: | ------------: | ---------------------------: | ----------------------: |
-| 2026*     |      61 |      18 |                      33 |            25 |                            5 |                      16 |
+| 2026*     |      61 |      19 |                      34 |            25 |                            5 |                      16 |
 | 2025      |      29 |      23 |                      25 |            16 |                            2 |                       9 |
 | 2024      |      24 |       7 |                       8 |            12 |                            0 |                      11 |
 | 2023      |      14 |       4 |                       7 |             7 |                            0 |                       4 |
@@ -35,7 +35,7 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 | 2019      |       2 |       3 |                       3 |             1 |                            0 |                       1 |
 | 2018      |       0 |       3 |                       0 |             2 |                            0 |                       1 |
 | 2017      |       0 |       3 |                       2 |             1 |                            0 |                       0 |
-| **Total** | **152** |  **78** |                  **92** |        **77** |                        **7** |                  **54** |
+| **Total** | **152** |  **79** |                  **93** |        **77** |                        **7** |                  **54** |
 
 \* 2026 counts run to December. Learning methods are assigned from titles and abstracts by keyword rules, so treat them as approximate.
 
@@ -58,7 +58,7 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 - [Simulators, Datasets and Benchmarks](#simulators-datasets-and-benchmarks) (5)
 - [Hardware and Software Platforms](#hardware-and-software-platforms) (3)
 - [Related: Learning for Other Microswimmers and Active Matter](#related-learning-for-other-microswimmers-and-active-matter) (48)
-- [Related: Magnetic Continuum Robots, Catheters and Capsules](#related-magnetic-continuum-robots-catheters-and-capsules) (30)
+- [Related: Magnetic Continuum Robots, Catheters and Capsules](#related-magnetic-continuum-robots-catheters-and-capsules) (31)
 - [Acknowledgements](#acknowledgements)
 
 ---
@@ -346,6 +346,7 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 - [L-MSP: A language-conditioned predictive framework for robust magnetic state estimation and active safety control in continuum robots](https://doi.org/10.1016/j.birob.2026.100383) - Biomimetic Intelligence and Robotics 2026.11.
 - [AI-Based Magnetic Pose Estimation for Small Magnets Toward Intravascular Catheter Tracking](https://doi.org/10.1109/tmrb.2026.3753710) - IEEE T-MRB 2026.11.
 - [Hybrid Path Planning and Reinforcement Learning-Based Magnetic Guidewire Navigation in Cardiac Intervention](https://doi.org/10.3390/act15100538) - Actuators 2026.10.
+- [Magnetic Capsule Trajectory Planning Method Based on Improved Dueling DQN](https://doi.org/10.1007/978-981-92-3078-5_7) - Advances in Bio-inspired System and Robotics 2026.09.
 - [Anatomical Landmark-Guided Deep Reinforcement Learning for Autonomous Gastric Navigation](https://arxiv.org/abs/2605.08269) - arXiv 2026.05.
 - [Learning-based modeling of a magnetically steerable soft suction device for endoscopic endonasal interventions](https://doi.org/10.1016/j.mechatronics.2026.103468) - Mechatronics 2026.02. [arXiv](https://arxiv.org/abs/2507.15155)
 - [A Mobile Magnetic Manipulation Platform for Gastrointestinal Navigation with Deep Reinforcement Learning Control](https://doi.org/10.1109/ISMR69606.2026.11536616) - ISMR 2026. [arXiv](https://arxiv.org/abs/2601.15545)

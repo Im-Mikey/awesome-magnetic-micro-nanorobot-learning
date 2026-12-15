@@ -125,3 +125,4 @@
 2026-12-12	exclude	arxiv:2607.03893;doi:10.1016/j.ijsolstr.2026.114482	Morphology-property interplay in chemo-mechanics of ion-intercalation active particles
 2026-12-12	exclude	arxiv:2511.07133;doi:10.1038/s41467-026-79768-z	Scattering-induced mode chirality in ring resonators
 2026-12-13	exclude	arxiv:2607.07281;doi:10.1002/aisy.70678	Programmable Synchronization Graphs for Adaptive and Fault-Tolerant Modular Miniature Robots
+2026-12-15	include	doi:10.1007/978-981-92-3078-5_7	Magnetic Capsule Trajectory Planning Method Based on Improved Dueling DQN
