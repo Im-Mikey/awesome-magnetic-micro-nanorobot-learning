@@ -224,6 +224,7 @@ CONFERENCES = (
     (r"robotics and mechatronics \(icrom\)", "ICRoM"),
     (r"conference on decision and control", "CDC"),
     (r"american control conference", "ACC"),
+    (r"bio-inspired systems? and robotics", "ICBSR"),
 )
 CONF_WORDS = rx(r"\b(?:conference|symposium|workshop|congress|proceedings|colloquium|miccai)\b")
 PREPRINT_SERVERS = {"10.1101": "bioRxiv", "10.64898": "bioRxiv", "10.26434": "ChemRxiv", "10.36227": "TechRxiv",
@@ -878,6 +879,33 @@ def passes_gate(c, broad=False):
     return any(robot(s) and LEARNING.search(s) for s in SENTENCE_END.split(abstract))
 
 
+def parent_book(msg):
+    """Crossref record of the book a chapter is part of, or {} when there is none or it cannot be read."""
+    ids = [r.get("id", "") for r in (msg.get("relation") or {}).get("is-part-of") or [] if r.get("id-type", "doi") == "doi"]
+    doi = re.sub(r"^https?://(?:dx\.)?doi\.org/", "", ids[0]) if ids else ""
+    if not doi and re.fullmatch(r"10\.1007/978-[\d-]+_\d+", msg.get("DOI", "")):
+        doi = msg["DOI"].rsplit("_", 1)[0]  # Springer chapters: the book DOI without the chapter number
+    if not doi:
+        return {}
+    try:
+        return get_json("https://api.crossref.org/works/" + urllib.parse.quote(doi, safe="/")
+                        + (f"?mailto={urllib.parse.quote(CONTACT)}" if CONTACT else ""), gap=0.3)["message"]
+    except (RuntimeError, KeyError, TypeError):
+        return {}
+
+
+def proceedings_name(book):
+    """The meeting a proceedings book comes from, read from its subtitle or title: "Proceedings of 2025
+    International Conference on Bio-inspired System and Robotics, Volume 3" gives "2025 International
+    Conference on Bio-inspired System and Robotics". '' when the book is not the proceedings of a meeting."""
+    for text in list(book.get("subtitle") or []) + list(book.get("title") or []):
+        text = clean_venue(text)
+        if CONF_WORDS.search(text):
+            text = re.sub(r"^Proceedings of (?:the )?", "", text, flags=re.I)
+            return re.split(r",?\s+(?:Volume|Vol\.|Part)\s", text, flags=re.I)[0].strip(" ,;:")
+    return ""
+
+
 def enrich(c):
     """Take venue, date, title and abstract from Crossref. Returns a reason to drop the record, or ''."""
     if not c["doi"]:
@@ -903,6 +931,8 @@ def enrich(c):
     venue, vtype = (containers[0] if containers else ""), CROSSREF_TYPES[kind]
     if kind == "book-chapter":  # e.g. MICCAI papers live in Lecture Notes in Computer Science
         conf = next((t for t in containers if CONF_WORDS.search(t)), "")
+        if not conf:  # the meeting may be named only on the book: "Proceedings of 2025 International Conference ..."
+            conf = proceedings_name(parent_book(msg))
         venue, vtype = (conf, "conference") if conf else ((containers[-1] if containers else ""), "journal")
     if kind == "posted-content":
         institution = clean_venue(((msg.get("institution") or [{}])[0] or {}).get("name", ""))

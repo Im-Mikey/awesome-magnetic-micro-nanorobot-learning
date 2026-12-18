@@ -250,6 +250,26 @@ def checks(du, us, copy, check):
         "conference") == "3M-NANO" and du.short_venue("Any name", "conference", "3M-NANO 2025") == "3M-NANO")
     check("format: a year in brackets is not an acronym", du.short_venue(
         "International Conference on Microrobots (2025)", "conference").startswith("International Conference"))
+
+    # --- a chapter in proceedings that only its book names takes the meeting's name and year (Crossref faked)
+    chapter = {"type": "book-chapter", "DOI": "10.1007/978-981-92-3078-5_7",
+               "title": ["Magnetic Capsule Trajectory Planning Method Based on Improved Dueling DQN"],
+               "container-title": ["Lecture Notes in Mechanical Engineering", "Advances in Bio-inspired System and Robotics"],
+               "published-online": {"date-parts": [[2026, 9, 2]]}, "created": {"date-parts": [[2026, 9, 2]]},
+               "relation": {"is-part-of": [{"id-type": "doi", "id": "https://doi.org/10.1007/978-981-92-3078-5"}]}}
+    book = {"type": "book", "title": ["Advances in Bio-inspired System and Robotics"],
+            "subtitle": ["Proceedings of 2025 International Conference on Bio-inspired System and Robotics, Volume 3"]}
+    real_get_json = du.get_json
+    du.get_json = lambda url, **kw: {"message": book if url.split("/works/")[1].split("?")[0].endswith("3078-5") else chapter}
+    try:
+        c = cand(title="", doi="10.1007/978-981-92-3078-5_7", venue_type="")
+        du.enrich(c)
+    finally:
+        du.get_json = real_get_json
+    check("proceedings: a chapter whose book names the meeting is a conference paper",
+          c["venue_type"] == "conference" and " - ICBSR 2025." in (du.make_line(c) or ""))
+    check("proceedings: a book that is not proceedings stays a book", hasattr(du, "proceedings_name")
+          and du.proceedings_name({"title": ["Robotics Research"], "subtitle": ["Results of the 2025 Survey"]}) == "")
     check("code: a cited library without a cue is ignored",
           du.code_link("We train with stable-baselines3 (https://github.com/DLR-RM/stable-baselines3).") == "")
     check("code: 'code is available at' counts",

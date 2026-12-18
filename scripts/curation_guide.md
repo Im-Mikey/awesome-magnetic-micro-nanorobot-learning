@@ -4,7 +4,7 @@ These rules decide whether a paper belongs in the list and where it goes. The da
 
 ## In scope: both must hold
 
-1. **Small magnetic robots.** Magnetically actuated micro- or nanorobots, magnetic microswimmers, microrobot swarms, magnetic nanoparticle collectives, or soft magnetic millirobots up to a few millimetres.
+1. **Small robots.** For the core sections: magnetically actuated micro- or nanorobots, magnetic microswimmers, microrobot swarms, magnetic nanoparticle collectives, or soft magnetic millirobots up to a few millimetres. For the two Related sections below: other micro/nanorobots and microswimmers, and magnetic continuum robots, catheters and capsules.
 2. **A real learning component** that carries the contribution. This includes:
    - reinforcement learning and imitation learning;
    - deep learning and other machine learning;
@@ -17,7 +17,7 @@ Simulation-only work counts. So do simulation papers about generic microrobots w
 
 ## Related sections
 
-These are in scope too, but they are listed at the end of the README.
+These are in scope too, but they are listed at the end of the README. Never exclude a micro/nanorobot or microswimmer paper only because it is not magnetic: with a real learning component it goes to the first Related section. That includes simulated swimmers such as squirmers, active Brownian particles and other active-matter models.
 
 - **Related: Learning for Other Microswimmers and Active Matter** covers learning for micro/nanorobots driven by light or optical tweezers, sound, chemistry or living cells (biohybrid), and for simulated microswimmers and active matter. Pick the matching subgroup.
 - **Related: Magnetic Continuum Robots, Catheters and Capsules** covers learning for magnetically steered catheters, guidewires, continuum robots, needles, tentacles and capsule endoscopes. The learning has to serve the robot itself: control, planning, localisation, sensing, modelling or design.
