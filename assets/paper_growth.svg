@@ -2,47 +2,49 @@
 <rect width="720" height="300" rx="8" fill="#fcfcfb"/>
 <text x="44" y="26" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#0b0b0b">Papers in this list by publication year</text>
 <rect x="44" y="38" width="10" height="10" rx="2" fill="#2a78d6"/>
-<text x="60" y="47" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#52514e">Magnetic micro/nanorobot learning (152)</text>
+<text x="60" y="47" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#52514e">Magnetic micro/nanorobot learning (153)</text>
 <rect x="319.8" y="38" width="10" height="10" rx="2" fill="#eb6834"/>
-<text x="335.8" y="47" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#52514e">Related work (79)</text>
+<text x="335.8" y="47" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#52514e">Related work (80)</text>
 <text x="36" y="268.0" text-anchor="end" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#898781">0</text>
-<line x1="44" y1="214.0" x2="704" y2="214.0" stroke="#e1e0d9" stroke-width="1"/>
-<text x="36" y="218.0" text-anchor="end" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#898781">20</text>
-<line x1="44" y1="164.0" x2="704" y2="164.0" stroke="#e1e0d9" stroke-width="1"/>
-<text x="36" y="168.0" text-anchor="end" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#898781">40</text>
-<line x1="44" y1="114.0" x2="704" y2="114.0" stroke="#e1e0d9" stroke-width="1"/>
-<text x="36" y="118.0" text-anchor="end" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#898781">60</text>
+<line x1="44" y1="224.0" x2="704" y2="224.0" stroke="#e1e0d9" stroke-width="1"/>
+<text x="36" y="228.0" text-anchor="end" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#898781">20</text>
+<line x1="44" y1="184.0" x2="704" y2="184.0" stroke="#e1e0d9" stroke-width="1"/>
+<text x="36" y="188.0" text-anchor="end" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#898781">40</text>
+<line x1="44" y1="144.0" x2="704" y2="144.0" stroke="#e1e0d9" stroke-width="1"/>
+<text x="36" y="148.0" text-anchor="end" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#898781">60</text>
+<line x1="44" y1="104.0" x2="704" y2="104.0" stroke="#e1e0d9" stroke-width="1"/>
+<text x="36" y="108.0" text-anchor="end" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#898781">80</text>
 <line x1="44" y1="64.0" x2="704" y2="64.0" stroke="#e1e0d9" stroke-width="1"/>
-<text x="36" y="68.0" text-anchor="end" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#898781">80</text>
-<path d="M65.0,264.0V260.5Q65.0,256.5 69.0,256.5H85.0Q89.0,256.5 89.0,260.5V264.0Z" fill="#eb6834"/>
+<text x="36" y="68.0" text-anchor="end" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#898781">100</text>
+<path d="M65.0,264.0V262.0Q65.0,258.0 69.0,258.0H85.0Q89.0,258.0 89.0,262.0V264.0Z" fill="#eb6834"/>
 <text x="77.0" y="282" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#898781">2017</text>
-<path d="M131.0,264.0V260.5Q131.0,256.5 135.0,256.5H151.0Q155.0,256.5 155.0,260.5V264.0Z" fill="#eb6834"/>
+<path d="M131.0,264.0V262.0Q131.0,258.0 135.0,258.0H151.0Q155.0,258.0 155.0,262.0V264.0Z" fill="#eb6834"/>
 <text x="143.0" y="282" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#898781">2018</text>
-<path d="M197.0,264.0V259.0H221.0V264.0Z" fill="#2a78d6"/>
-<path d="M197.0,257.0V255.5Q197.0,251.5 201.0,251.5H217.0Q221.0,251.5 221.0,255.5V257.0Z" fill="#eb6834"/>
+<path d="M197.0,264.0V260.0H221.0V264.0Z" fill="#2a78d6"/>
+<path d="M197.0,258.0V258.0Q197.0,254.0 201.0,254.0H217.0Q221.0,254.0 221.0,258.0V258.0Z" fill="#eb6834"/>
 <text x="209.0" y="282" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#898781">2019</text>
-<path d="M263.0,264.0V246.5H287.0V264.0Z" fill="#2a78d6"/>
-<path d="M263.0,244.5V243.0Q263.0,239.0 267.0,239.0H283.0Q287.0,239.0 287.0,243.0V244.5Z" fill="#eb6834"/>
+<path d="M263.0,264.0V250.0H287.0V264.0Z" fill="#2a78d6"/>
+<path d="M263.0,248.0V248.0Q263.0,244.0 267.0,244.0H283.0Q287.0,244.0 287.0,248.0V248.0Z" fill="#eb6834"/>
 <text x="275.0" y="282" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#898781">2020</text>
-<path d="M329.0,264.0V251.5H353.0V264.0Z" fill="#2a78d6"/>
-<path d="M329.0,249.5V240.5Q329.0,236.5 333.0,236.5H349.0Q353.0,236.5 353.0,240.5V249.5Z" fill="#eb6834"/>
+<path d="M329.0,264.0V254.0H353.0V264.0Z" fill="#2a78d6"/>
+<path d="M329.0,252.0V246.0Q329.0,242.0 333.0,242.0H349.0Q353.0,242.0 353.0,246.0V252.0Z" fill="#eb6834"/>
 <text x="341.0" y="282" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#898781">2021</text>
-<path d="M395.0,264.0V239.0H419.0V264.0Z" fill="#2a78d6"/>
-<path d="M395.0,237.0V223.0Q395.0,219.0 399.0,219.0H415.0Q419.0,219.0 419.0,223.0V237.0Z" fill="#eb6834"/>
+<path d="M395.0,264.0V244.0H419.0V264.0Z" fill="#2a78d6"/>
+<path d="M395.0,242.0V232.0Q395.0,228.0 399.0,228.0H415.0Q419.0,228.0 419.0,232.0V242.0Z" fill="#eb6834"/>
 <text x="407.0" y="282" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#898781">2022</text>
-<path d="M461.0,264.0V229.0H485.0V264.0Z" fill="#2a78d6"/>
-<path d="M461.0,227.0V223.0Q461.0,219.0 465.0,219.0H481.0Q485.0,219.0 485.0,223.0V227.0Z" fill="#eb6834"/>
+<path d="M461.0,264.0V236.0H485.0V264.0Z" fill="#2a78d6"/>
+<path d="M461.0,234.0V232.0Q461.0,228.0 465.0,228.0H481.0Q485.0,228.0 485.0,232.0V234.0Z" fill="#eb6834"/>
 <text x="473.0" y="282" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#898781">2023</text>
-<path d="M527.0,264.0V204.0H551.0V264.0Z" fill="#2a78d6"/>
-<path d="M527.0,202.0V190.5Q527.0,186.5 531.0,186.5H547.0Q551.0,186.5 551.0,190.5V202.0Z" fill="#eb6834"/>
+<path d="M527.0,264.0V216.0H551.0V264.0Z" fill="#2a78d6"/>
+<path d="M527.0,214.0V206.0Q527.0,202.0 531.0,202.0H547.0Q551.0,202.0 551.0,206.0V214.0Z" fill="#eb6834"/>
 <text x="539.0" y="282" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#898781">2024</text>
-<path d="M593.0,264.0V191.5H617.0V264.0Z" fill="#2a78d6"/>
-<path d="M593.0,189.5V138.0Q593.0,134.0 597.0,134.0H613.0Q617.0,134.0 617.0,138.0V189.5Z" fill="#eb6834"/>
+<path d="M593.0,264.0V206.0H617.0V264.0Z" fill="#2a78d6"/>
+<path d="M593.0,204.0V162.0Q593.0,158.0 597.0,158.0H613.0Q617.0,158.0 617.0,162.0V204.0Z" fill="#eb6834"/>
 <text x="605.0" y="282" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#898781">2025</text>
-<path d="M659.0,264.0V111.5H683.0V264.0Z" fill="#2a78d6"/>
-<path d="M659.0,109.5V68.0Q659.0,64.0 663.0,64.0H679.0Q683.0,64.0 683.0,68.0V109.5Z" fill="#eb6834"/>
+<path d="M659.0,264.0V140.0H683.0V264.0Z" fill="#2a78d6"/>
+<path d="M659.0,138.0V106.0Q659.0,102.0 663.0,102.0H679.0Q683.0,102.0 683.0,106.0V138.0Z" fill="#eb6834"/>
 <text x="671.0" y="282" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#898781">2026*</text>
-<text x="671.0" y="58.0" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#0b0b0b">80</text>
+<text x="671.0" y="96.0" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#0b0b0b">81</text>
 <line x1="44" y1="264" x2="704" y2="264" stroke="#c3c2b7" stroke-width="1"/>
 <text x="704" y="26" text-anchor="end" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#898781">* 2026 counts run to December</text>
 </svg>
