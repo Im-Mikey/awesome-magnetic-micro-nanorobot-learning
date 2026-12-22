@@ -4,7 +4,7 @@
 <rect x="44" y="38" width="10" height="10" rx="2" fill="#2a78d6"/>
 <text x="60" y="47" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#52514e">Magnetic micro/nanorobot learning (153)</text>
 <rect x="319.8" y="38" width="10" height="10" rx="2" fill="#eb6834"/>
-<text x="335.8" y="47" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#52514e">Related work (80)</text>
+<text x="335.8" y="47" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#52514e">Related work (81)</text>
 <text x="36" y="268.0" text-anchor="end" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#898781">0</text>
 <line x1="44" y1="224.0" x2="704" y2="224.0" stroke="#e1e0d9" stroke-width="1"/>
 <text x="36" y="228.0" text-anchor="end" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#898781">20</text>
@@ -42,9 +42,9 @@
 <path d="M593.0,204.0V162.0Q593.0,158.0 597.0,158.0H613.0Q617.0,158.0 617.0,162.0V204.0Z" fill="#eb6834"/>
 <text x="605.0" y="282" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#898781">2025</text>
 <path d="M659.0,264.0V140.0H683.0V264.0Z" fill="#2a78d6"/>
-<path d="M659.0,138.0V106.0Q659.0,102.0 663.0,102.0H679.0Q683.0,102.0 683.0,106.0V138.0Z" fill="#eb6834"/>
+<path d="M659.0,138.0V104.0Q659.0,100.0 663.0,100.0H679.0Q683.0,100.0 683.0,104.0V138.0Z" fill="#eb6834"/>
 <text x="671.0" y="282" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#898781">2026*</text>
-<text x="671.0" y="96.0" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#0b0b0b">81</text>
+<text x="671.0" y="94.0" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#0b0b0b">82</text>
 <line x1="44" y1="264" x2="704" y2="264" stroke="#c3c2b7" stroke-width="1"/>
 <text x="704" y="26" text-anchor="end" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#898781">* 2026 counts run to December</text>
 </svg>
