@@ -6,7 +6,7 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 
 **Daily updates.** A [free bot](.github/workflows/daily-update.yml) searches arXiv, OpenAlex, Crossref, PubMed and Semantic Scholar every day. Between them these sources index journals and conferences from all major publishers, including IEEE, Springer Nature, Wiley, Elsevier, ACS, RSC and MDPI. Papers the bot is unsure about wait for review in [NEW_PAPERS.md](NEW_PAPERS.md). Keyword search still misses some papers, so suggestions are welcome.
 
-> 153 core papers + 81 related papers, 18 with open-source code (8%). Last updated: 2026-12-22.
+> 154 core papers + 81 related papers, 18 with open-source code (8%). Last updated: 2026-12-23.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/paper_growth_dark.svg">
@@ -25,7 +25,7 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 
 | Year      |    Core | Related | RL & imitation learning | Deep learning | Language & foundation models | Other ML & optimisation |
 | --------- | ------: | ------: | ----------------------: | ------------: | ---------------------------: | ----------------------: |
-| 2026*     |      62 |      20 |                      34 |            25 |                            5 |                      18 |
+| 2026*     |      63 |      20 |                      34 |            25 |                            5 |                      19 |
 | 2025      |      29 |      24 |                      26 |            16 |                            2 |                       9 |
 | 2024      |      24 |       7 |                       8 |            12 |                            0 |                      11 |
 | 2023      |      14 |       4 |                       7 |             7 |                            0 |                       4 |
@@ -35,7 +35,7 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 | 2019      |       2 |       3 |                       3 |             1 |                            0 |                       1 |
 | 2018      |       0 |       3 |                       0 |             2 |                            0 |                       1 |
 | 2017      |       0 |       3 |                       2 |             1 |                            0 |                       0 |
-| **Total** | **153** |  **81** |                  **94** |        **77** |                        **7** |                  **56** |
+| **Total** | **154** |  **81** |                  **94** |        **77** |                        **7** |                  **57** |
 
 \* 2026 counts run to December. Learning methods are assigned from titles and abstracts by keyword rules, so treat them as approximate.
 
@@ -45,7 +45,7 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 
 ## Contents
 
-- [Surveys and Perspectives](#surveys-and-perspectives) (18)
+- [Surveys and Perspectives](#surveys-and-perspectives) (19)
 - [Control and Navigation](#control-and-navigation) (41)
 - [Locomotion and Gait Learning](#locomotion-and-gait-learning) (5)
 - [Manipulation and Cargo Delivery](#manipulation-and-cargo-delivery) (6)
@@ -67,6 +67,7 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 
 *Reviews and perspectives on machine learning, autonomy and intelligence for micro/nanorobots.*
 
+- [Applications of machine learning in micro- and nanorobotics: a review](https://doi.org/10.3389/frobt.2026.2041650) - Frontiers in Robotics and AI 2026.12.
 - [Machine learning techniques for understanding pattern formation and self-assembly in active colloidal systems](https://doi.org/10.1088/1361-648x/aec211) - Journal of Physics: Condensed Matter 2026.11.
 - [AI-enabled nanobots for precision agriculture bridging nanotechnology, medical nanorobotics and artificial intelligence: A prospective review](https://doi.org/10.1016/j.onano.2026.100327) - OpenNano 2026.10.
 - [Embodied Cross-Domain Intelligence in Biomedical Microrobots: A Review](https://doi.org/10.34133/cbsystems.0546) - Cyborg and Bionic Systems 2026.05. [website](https://nuounuou.github.io/Embodied-Cross-Domain-Intelligence-in-Biomedical-Microrobots-A-Review/index_en.html)
