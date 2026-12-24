@@ -130,3 +130,5 @@
 2026-12-22	include	arxiv:2612.32465	Fast Online Learning for Magnetic Control
 2026-12-23	exclude	doi:10.11648/j.acis.20261404.11	Retrofit Micro-Robotic Feed Control of Saw Gins Based on Saw Motor Current: Relevance, International Experience and Expected Results
 2026-12-23	include	doi:10.3389/frobt.2026.2041650	Applications of machine learning in micro- and nanorobotics: a review
+2026-12-24	maybe	doi:10.1016/j.trac.2026.119371	Hydrogel-Based Nano/Micromotors as Intelligent Actuators and Sensor Platforms
+2026-12-24	exclude	doi:10.1177/09544062261514142	Identifiability and experimental validation of metaheuristic PID tuning for a cantilever beam with a nonlinear electromagnetic actuator

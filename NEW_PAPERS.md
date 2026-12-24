@@ -7,4 +7,7 @@ Candidates that the [daily update](.github/workflows/daily-update.yml) found but
 
 Either way the paper will not come back, because every paper the bot has looked at is logged in [scripts/processed_ids.txt](scripts/processed_ids.txt).
 
-*Nothing is waiting for review right now.*
+### Related: Learning for Other Microswimmers and Active Matter
+
+- [Hydrogel-Based Nano/Micromotors as Intelligent Actuators and Sensor Platforms](https://doi.org/10.1016/j.trac.2026.119371) - TrAC Trends in Analytical Chemistry 2026.12.
+  - Found 2026-12-24 in OpenAlex. Suggested: Related: Learning for Other Microswimmers and Active Matter › Chemical and biohybrid micromotors. Why: No abstract; unclear actuation and learning component. (openai/gpt-oss-120b via api.groq.com)
