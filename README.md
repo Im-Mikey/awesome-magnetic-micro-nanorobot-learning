@@ -6,7 +6,7 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 
 **Daily updates.** A [free bot](.github/workflows/daily-update.yml) searches arXiv, OpenAlex, Crossref, PubMed and Semantic Scholar every day. Between them these sources index journals and conferences from all major publishers, including IEEE, Springer Nature, Wiley, Elsevier, ACS, RSC and MDPI. Papers the bot is unsure about wait for review in [NEW_PAPERS.md](NEW_PAPERS.md). Keyword search still misses some papers, so suggestions are welcome.
 
-> 154 core papers + 81 related papers, 18 with open-source code (8%). Last updated: 2026-12-23.
+> 154 core papers + 83 related papers, 18 with open-source code (8%). Last updated: 2026-12-25.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/paper_growth_dark.svg">
@@ -25,7 +25,7 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 
 | Year      |    Core | Related | RL & imitation learning | Deep learning | Language & foundation models | Other ML & optimisation |
 | --------- | ------: | ------: | ----------------------: | ------------: | ---------------------------: | ----------------------: |
-| 2026*     |      63 |      20 |                      34 |            25 |                            5 |                      19 |
+| 2026*     |      63 |      22 |                      35 |            25 |                            5 |                      20 |
 | 2025      |      29 |      24 |                      26 |            16 |                            2 |                       9 |
 | 2024      |      24 |       7 |                       8 |            12 |                            0 |                      11 |
 | 2023      |      14 |       4 |                       7 |             7 |                            0 |                       4 |
@@ -35,7 +35,7 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 | 2019      |       2 |       3 |                       3 |             1 |                            0 |                       1 |
 | 2018      |       0 |       3 |                       0 |             2 |                            0 |                       1 |
 | 2017      |       0 |       3 |                       2 |             1 |                            0 |                       0 |
-| **Total** | **154** |  **81** |                  **94** |        **77** |                        **7** |                  **57** |
+| **Total** | **154** |  **83** |                  **95** |        **77** |                        **7** |                  **58** |
 
 \* 2026 counts run to December. Learning methods are assigned from titles and abstracts by keyword rules, so treat them as approximate.
 
@@ -57,8 +57,8 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 - [Foundation Models and LLMs](#foundation-models-and-llms) (7)
 - [Simulators, Datasets and Benchmarks](#simulators-datasets-and-benchmarks) (5)
 - [Hardware and Software Platforms](#hardware-and-software-platforms) (3)
-- [Related: Learning for Other Microswimmers and Active Matter](#related-learning-for-other-microswimmers-and-active-matter) (49)
-- [Related: Magnetic Continuum Robots, Catheters and Capsules](#related-magnetic-continuum-robots-catheters-and-capsules) (32)
+- [Related: Learning for Other Microswimmers and Active Matter](#related-learning-for-other-microswimmers-and-active-matter) (50)
+- [Related: Magnetic Continuum Robots, Catheters and Capsules](#related-magnetic-continuum-robots-catheters-and-capsules) (33)
 - [Acknowledgements](#acknowledgements)
 
 ---
@@ -317,6 +317,7 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 
 - [Transport barriers for microswimmers in vortical flow](https://doi.org/10.1103/8dbk-lcpl) - Physical Review Research 2026.12. [arXiv](https://arxiv.org/abs/2509.16430)
 - [Reinforcement-learning-based navigation of squirmers in the wake of a circular cylinder](https://doi.org/10.1063/5.0355636) - Physics of Fluids 2026.12.
+- [Controlling defects and probing dynamics in active nematics with deep reinforcement learning](https://doi.org/10.1103/21r8-ncjj) - Physical Review Research 2026.12. [arXiv](https://arxiv.org/abs/2606.13721)
 - [Model inference from fluid flow in continuum theories of active matter](https://doi.org/10.1103/st8r-wrrd) - Physical Review E 2026.11. [arXiv](https://arxiv.org/abs/2607.20100)
 - [Wall detection for a microswimmer in Stokesian flows by using hydrodynamic signals](https://doi.org/10.1039/d6sm00517a) - Soft Matter 2026.09.
 - [A critical assessment of reinforcement learning methods for microswimmer navigation in complex flows](https://doi.org/10.1140/epje/s10189-025-00522-2) - EPJ E 2025.10. [arXiv](https://arxiv.org/abs/2505.05525)
@@ -347,6 +348,7 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 *Learning for larger magnetically steered medical robots, whose methods often carry over to the micro scale.*
 
 - [Fast Online Learning for Magnetic Control](https://arxiv.org/abs/2612.32465) - arXiv 2026.12. [website](https://youtu.be/iWSzhpx7Tc8)
+- [Data-Driven Fixed-Step Discrete-Time Sliding-Mode Pose Control of Magnetically Actuated Capsule Under Disturbances](https://doi.org/10.1109/tie.2026.3764672) - IEEE T-IE 2026.12.
 - [L-MSP: A language-conditioned predictive framework for robust magnetic state estimation and active safety control in continuum robots](https://doi.org/10.1016/j.birob.2026.100383) - Biomimetic Intelligence and Robotics 2026.11.
 - [AI-Based Magnetic Pose Estimation for Small Magnets Toward Intravascular Catheter Tracking](https://doi.org/10.1109/tmrb.2026.3753710) - IEEE T-MRB 2026.11.
 - [Hybrid Path Planning and Reinforcement Learning-Based Magnetic Guidewire Navigation in Cardiac Intervention](https://doi.org/10.3390/act15100538) - Actuators 2026.10.

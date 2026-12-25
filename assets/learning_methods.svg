@@ -2,13 +2,13 @@
 <rect width="720" height="316" rx="8" fill="#fcfcfb"/>
 <text x="44" y="26" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#0b0b0b">Papers by learning method</text>
 <rect x="44" y="38" width="10" height="10" rx="2" fill="#2a78d6"/>
-<text x="60" y="47" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#52514e">RL &amp; imitation (94)</text>
+<text x="60" y="47" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#52514e">RL &amp; imitation (95)</text>
 <rect x="195.8" y="38" width="10" height="10" rx="2" fill="#eb6834"/>
 <text x="211.8" y="47" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#52514e">Deep learning (77)</text>
 <rect x="341.40000000000003" y="38" width="10" height="10" rx="2" fill="#1baf7a"/>
 <text x="357.40000000000003" y="47" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#52514e">Foundation models (7)</text>
 <rect x="505.6" y="38" width="10" height="10" rx="2" fill="#eda100"/>
-<text x="521.6" y="47" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#52514e">Other ML (57)</text>
+<text x="521.6" y="47" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#52514e">Other ML (58)</text>
 <text x="36" y="270.0" text-anchor="end" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#898781">0</text>
 <line x1="44" y1="225.6" x2="570" y2="225.6" stroke="#e1e0d9" stroke-width="1"/>
 <text x="36" y="229.6" text-anchor="end" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#898781">20</text>
@@ -55,20 +55,20 @@
 <path d="M479.1,179.2V177.1H503.1V179.2Z" fill="#1baf7a"/>
 <path d="M479.1,175.1V162.9Q479.1,158.9 483.1,158.9H499.1Q503.1,158.9 503.1,162.9V175.1Z" fill="#eda100"/>
 <text x="491.1" y="284" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#898781">2025</text>
-<path d="M531.7,266.0V197.3H555.7V266.0Z" fill="#2a78d6"/>
-<path d="M531.7,195.3V146.8H555.7V195.3Z" fill="#eb6834"/>
-<path d="M531.7,144.8V136.7H555.7V144.8Z" fill="#1baf7a"/>
-<path d="M531.7,134.7V102.3Q531.7,98.3 535.7,98.3H551.7Q555.7,98.3 555.7,102.3V134.7Z" fill="#eda100"/>
+<path d="M531.7,266.0V195.3H555.7V266.0Z" fill="#2a78d6"/>
+<path d="M531.7,193.3V144.8H555.7V193.3Z" fill="#eb6834"/>
+<path d="M531.7,142.8V134.7H555.7V142.8Z" fill="#1baf7a"/>
+<path d="M531.7,132.7V98.3Q531.7,94.3 535.7,94.3H551.7Q555.7,94.3 555.7,98.3V132.7Z" fill="#eda100"/>
 <text x="543.7" y="284" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#898781">2026*</text>
-<text x="543.7" y="92.3" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#0b0b0b">83</text>
-<rect x="565.7" y="227.7" width="8" height="8" rx="2" fill="#2a78d6"/>
-<text x="577.7" y="235.7" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#52514e">RL &amp; imitation 34</text>
-<rect x="565.7" y="168.1" width="8" height="8" rx="2" fill="#eb6834"/>
-<text x="577.7" y="176.1" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#52514e">Deep learning 25</text>
-<rect x="565.7" y="137.8" width="8" height="8" rx="2" fill="#1baf7a"/>
-<text x="577.7" y="145.8" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#52514e">Foundation models 5</text>
-<rect x="565.7" y="113.5" width="8" height="8" rx="2" fill="#eda100"/>
-<text x="577.7" y="121.5" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#52514e">Other ML 19</text>
+<text x="543.7" y="88.3" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#0b0b0b">85</text>
+<rect x="565.7" y="226.7" width="8" height="8" rx="2" fill="#2a78d6"/>
+<text x="577.7" y="234.7" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#52514e">RL &amp; imitation 35</text>
+<rect x="565.7" y="166.1" width="8" height="8" rx="2" fill="#eb6834"/>
+<text x="577.7" y="174.1" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#52514e">Deep learning 25</text>
+<rect x="565.7" y="135.8" width="8" height="8" rx="2" fill="#1baf7a"/>
+<text x="577.7" y="143.8" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#52514e">Foundation models 5</text>
+<rect x="565.7" y="110.5" width="8" height="8" rx="2" fill="#eda100"/>
+<text x="577.7" y="118.5" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#52514e">Other ML 20</text>
 <line x1="44" y1="266" x2="570" y2="266" stroke="#c3c2b7" stroke-width="1"/>
 <text x="704" y="26" text-anchor="end" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#898781">* 2026 counts run to December</text>
 <text x="44" y="306" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#898781">Methods are assigned from titles and abstracts by keyword rules, so counts are approximate.</text>

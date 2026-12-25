@@ -132,3 +132,6 @@
 2026-12-23	include	doi:10.3389/frobt.2026.2041650	Applications of machine learning in micro- and nanorobotics: a review
 2026-12-24	maybe	doi:10.1016/j.trac.2026.119371	Hydrogel-Based Nano/Micromotors as Intelligent Actuators and Sensor Platforms
 2026-12-24	exclude	doi:10.1177/09544062261514142	Identifiability and experimental validation of metaheuristic PID tuning for a cantilever beam with a nonlinear electromagnetic actuator
+2026-12-25	include	arxiv:2606.13721;doi:10.1103/21r8-ncjj	Controlling defects and probing dynamics in active nematics with deep reinforcement learning
+2026-12-25	exclude	doi:10.1080/00207721.2026.2782813	Disturbance-informed model predictive control for uncertain Wiener systems using set-membership estimation
+2026-12-25	include	doi:10.1109/tie.2026.3764672	Data-Driven Fixed-Step Discrete-Time Sliding-Mode Pose Control of Magnetically Actuated Capsule Under Disturbances
