@@ -135,3 +135,4 @@
 2026-12-25	include	arxiv:2606.13721;doi:10.1103/21r8-ncjj	Controlling defects and probing dynamics in active nematics with deep reinforcement learning
 2026-12-25	exclude	doi:10.1080/00207721.2026.2782813	Disturbance-informed model predictive control for uncertain Wiener systems using set-membership estimation
 2026-12-25	include	doi:10.1109/tie.2026.3764672	Data-Driven Fixed-Step Discrete-Time Sliding-Mode Pose Control of Magnetically Actuated Capsule Under Disturbances
+2026-12-26	exclude	arxiv:2609.12160;doi:10.1103/dkjp-dpwf	Collective behavior of intelligent active brownian particles in the presence of a static obstacle
