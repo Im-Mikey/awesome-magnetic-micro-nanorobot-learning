@@ -7,6 +7,11 @@ Candidates that the [daily update](.github/workflows/daily-update.yml) found but
 
 Either way the paper will not come back, because every paper the bot has looked at is logged in [scripts/processed_ids.txt](scripts/processed_ids.txt).
 
+### Control and Navigation
+
+- [Smart Nanorobots for Selective Cancer Elimination: The Next Generation of Therapeutic Precision: A conceptual study](https://doi.org/10.63713/nib527) - International Journal of Science and Innovation 2026.12.
+  - Found 2026-12-29 in OpenAlex. Suggested: Control and Navigation. Why: No abstract; unclear magnetic actuation and learning component. (openai/gpt-oss-120b via api.groq.com)
+
 ### Related: Learning for Other Microswimmers and Active Matter
 
 - [Hydrogel-Based Nano/Micromotors as Intelligent Actuators and Sensor Platforms](https://doi.org/10.1016/j.trac.2026.119371) - TrAC Trends in Analytical Chemistry 2026.12.
