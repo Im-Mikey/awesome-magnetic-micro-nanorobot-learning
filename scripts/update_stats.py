@@ -81,12 +81,16 @@ METHODS = (
               r"|natural language|multimodal large")),
     ("rl", rx(r"reinforcement|\b(?:drl|marl)\b|\brl\b|q-learning|deep q|\b(?:dqn|ddpg|ppo|sac|td3|maddpg|mappo|a2c|a3c)\b"
               r"|actor-critic|policy (?:gradient|learning|optimi[sz])|imitation learning|behaviou?r(?:al)? cloning"
-              r"|from demonstrations?|(?:adaptive|approximate) dynamic programming|\breward")),
-    ("dl", rx(r"deep (?:learning|neural|networks?|convolution\w*|energy)|neural (?:networks?|nets?|operators?|control)"
+              r"|from[- ](?:human |expert )?demonstrations?|(?:adaptive|approximate) dynamic programming|\breward")),
+    ("dl", rx(r"deep[- ](?:learning|neural|networks?|convolution\w*|energy)|neural (?:networks?|nets?|operators?|control)"
               r"|\bcnns?\b|convolutional|\byolo|u-?net\b|transformer|graph neural|\bgnns?\b|graph attention|\blstm"
               r"|recurrent neural|autoencoder|diffusion (?:models?|polic\w*)|\bpinns?\b|physics-informed neural"
-              r"|\bgans?\b|generative adversarial")),
+              r"|\bgans?\b|generative adversarial|perceptrons?|\bmlps?\b|\bgats?\b")),
 )
+# a title that names one of these, or a review with no single method in its title, is "other" whatever its abstract mentions
+OTHER_TITLE = rx(r"genetic algorithms?|evolutionary (?:algorithms?|strateg\w*|optimi[sz]\w*)|neuro-?evolution|bayesian optimi[sz]\w*"
+                 r"|gaussian process|random forests?|support vector|koopman"
+                 r"|\breview\b|survey|perspectives?\b|roadmap|overview|recent advances|progress (?:in|of|on)")
 STACK = ("rl", "dl", "fm", "other")  # drawing and legend order, which is also colour slot order
 SHORT_LABEL = {"rl": "RL & imitation", "dl": "Deep learning", "fm": "Foundation models", "other": "Other ML"}
 LONG_LABEL = {"rl": "RL & imitation learning", "dl": "Deep learning", "fm": "Language & foundation models",
@@ -95,9 +99,9 @@ LONG_LABEL = {"rl": "RL & imitation learning", "dl": "Deep learning", "fm": "Lan
 
 def classify_method(title, abstract=""):
     """Main learning method of a paper: 'fm', 'rl', 'dl' or 'other'. Keyword rules, so approximate."""
-    for text in (title, f"{title} {abstract}" if abstract else ""):
+    for text in (title, "" if OTHER_TITLE.search(title) else f"{title} {abstract}"):
         for key, pattern in METHODS:
-            if text and pattern.search(text):
+            if pattern.search(text):
                 return key
     return "other"
 

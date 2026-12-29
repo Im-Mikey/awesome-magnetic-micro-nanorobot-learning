@@ -48,7 +48,7 @@ This is the style [awesome-lint](https://github.com/sindresorhus/awesome-lint) c
   - Journals: `YYYY.MM` of first online publication, such as early access or "available online". If that date is unknown, use the issue month.
   - Conferences: the year of the meeting only, even when the proceedings come out the next year. A joint meeting takes both acronyms, for example `CIS-RAM 2026`.
   - Preprints: the month of the first version.
-- **Extra links** come after that full stop, separated by commas. Use labels from this set: `[arXiv]`, `[bioRxiv]`, `[website]`, `[dataset]` and `[code]`.
+- **Extra links** come after that full stop, separated by commas. Use labels from this set: `[arXiv]`, `[bioRxiv]`, `[website]`, `[video]`, `[dataset]` and `[code]`.
 - **Code**: when the official code is public, add a `[code]` link and end the line with 🌟.
 - **Venue names**: use the short forms already in the list, such as `IEEE RA-L`, `IEEE T-RO`, `ICRA`, `IROS`, `Science Robotics` or `Nature Machine Intelligence`.
 - **Duplicates**: list each paper only once, in the section that matches its main contribution.
@@ -67,7 +67,7 @@ After adding entries by hand, refresh the paper counts, the numbers in Contents,
 python scripts/update_stats.py
 ```
 
-This script, and the daily update script described below, need only the Python standard library.
+This script, and the daily update script described below, need Python 3.10 or newer and nothing else.
 
 After changing either script, run the tests. They work offline on a temporary copy of the repository, so they never change your files. Add `-v` to list every check.
 
@@ -79,19 +79,22 @@ python scripts/test_scripts.py
 
 [`.github/workflows/daily-update.yml`](.github/workflows/daily-update.yml) runs [`scripts/daily_update.py`](scripts/daily_update.py) every day at 23:17 UTC. Each run does the following:
 
-1. **Search.** It looks for recent papers in arXiv, OpenAlex, Crossref, PubMed and Semantic Scholar. The default look-back is 10 days. It is longer for indexes that pick up papers late: 45 days for OpenAlex, and 240 days for conference papers, whose DOIs appear months after the meeting. OpenAlex and Crossref index journals and conferences from all major publishers, so no publisher needs a search of its own.
-2. **Filter.** It drops papers that are already listed, queued or judged. It also drops papers that fail a keyword filter, which needs both a small robot or magnetic actuation system and a learning method. On the papers already in this list, the filter keeps about 92%. The filter is looser when a working language model is set up, because the model weeds out the extra noise.
+1. **Search.** It looks for recent papers in arXiv, OpenAlex, Crossref, PubMed and Semantic Scholar. The default look-back is 10 days. It is longer for indexes that pick up papers late: 45 days for OpenAlex, and 240 days for conference papers, whose DOIs appear months after the meeting. OpenAlex and Crossref index journals and conferences from all major publishers, so no publisher needs a search of its own. It also looks up every preprint on the list by title, which finds published versions however old they are. Every step has a time limit, so one slow source cannot stop the rest.
+2. **Filter.** It drops papers that are already listed, queued or judged. It also drops papers that fail a keyword filter, which needs both a small robot or magnetic actuation system and a learning method. On the papers already in this list, the filter keeps about 93%. The filter is looser when a working language model is set up, because the model weeds out the extra noise.
 3. **Judge.** It judges the rest against [`scripts/curation_guide.md`](scripts/curation_guide.md), one paper per request.
    - A paper goes straight into README only if the model accepts it and the strict keyword filter agrees. Otherwise it waits in NEW_PAPERS.md.
    - After any change, the counts, the two charts and the numbers table are refreshed.
-4. **Update preprints.** When a listed arXiv or bioRxiv preprint gets a journal or conference version with the same title, the entry is switched to that version. A close match that is not identical waits in NEW_PAPERS.md instead.
+4. **Update preprints.** When a listed arXiv or bioRxiv preprint gets a journal or conference version with the same or nearly the same title, the entry is switched to that version, even if the new abstract would not pass the filter. When the wording differs, or arXiv gives a DOI whose title is different, the paper waits in NEW_PAPERS.md instead. So does a new paper whose title is only a word away from one on the list, unless the two have different publisher DOIs or different arXiv IDs.
 5. **Check, log and push.** Before it commits, `python scripts/daily_update.py check` confirms that every entry:
    - can be read;
    - is in newest-first order;
    - is listed only once;
-   - is not dated in the future.
+   - is not dated in the future;
+   - ends with 🌟 exactly when it has a `[code]` link.
 
-   If the check fails, the run stops without committing. Otherwise every judged paper is logged in [`scripts/processed_ids.txt`](scripts/processed_ids.txt) and the result is pushed.
+   A paper that would break the check waits in NEW_PAPERS.md, so it cannot hold up the others. If Crossref cannot be read, new papers are left for a later run rather than listed with unverified details.
+
+   If the check still fails, the run stops without committing. Otherwise every judged paper is logged in [`scripts/processed_ids.txt`](scripts/processed_ids.txt) and the result is pushed.
 
 Every run also moves the date on the "last checked" badge next to the title. So the README shows that the bot is still running on days with nothing new, which end in a small commit called "Daily check, nothing new". The "Last updated" line under the title shows when the list itself last changed.
 
@@ -112,7 +115,7 @@ Free tiers change over time. If the model calls fail, the run still finishes, th
 
 **Reviewing.** Check [NEW_PAPERS.md](NEW_PAPERS.md) now and then.
 
-- To accept a paper, move its line into the matching section of README.md and run `python scripts/update_stats.py`.
+- To accept a paper, move its line into the matching section of README.md, delete the note under it, and run `python scripts/update_stats.py`.
 - To reject a paper, delete its line.
 - To block a paper for good, add it to `scripts/processed_ids.txt`. The header at the top of that file shows the format.
 
