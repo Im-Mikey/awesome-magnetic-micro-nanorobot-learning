@@ -58,6 +58,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+from collections import Counter
 from http.client import HTTPException
 
 sys.dont_write_bytecode = True  # keep update_stats' bytecode out of the repo
@@ -68,6 +69,7 @@ QUEUE = ROOT / "NEW_PAPERS.md"
 PROCESSED = ROOT / "scripts" / "processed_ids.txt"
 GUIDE = ROOT / "scripts" / "curation_guide.md"
 TODAY = dt.date.today()
+DAYS = 10  # how far back a run searches, unless told otherwise
 NOTES = []  # problems worth showing in the run report
 
 
@@ -234,6 +236,7 @@ CONFERENCES = (
     (r"advanced intelligent mechatronics", "AIM"),
     (r"biomedical robotics and biomechatronics", "BioRob"),
     (r"soft robotics \(robosoft\)", "RoboSoft"),
+    (r"hamlyn symposium", "HSMR"),
     (r"symposium on medical robotics", "ISMR"),
     (r"robotics and mechatronics \(icrom\)", "ICRoM"),
     (r"conference on decision and control", "CDC"),
@@ -276,9 +279,13 @@ CROSSREF_TYPES = {"journal-article": "journal", "proceedings-article": "conferen
 # One entry per line, in the style awesome-lint expects:
 #   - [Paper Title](https://doi.org/...) - Venue YYYY.MM. [arXiv](...), [website](...), [code](...) 🌟
 # The URL part is "\S+?" so DOIs with parentheses, such as 10.1016/S0140-6736(20)30183-5, still parse.
-ENTRY_RE = re.compile(r"^- \[(?P<title>[^\]]+)\]\((?P<url>\S+?)\) - (?P<label>.+? \d{4}(?:\.\d{2})?)\."
-                      r"(?P<rest>(?: .*)?)$")
-BULLET = re.compile(r"^\s*(?:[*+-]\s+)?(?=\[)")  # "* [", "+ [" and " - [" look like "- [" on GitHub; "[" lacks its bullet
+# A line with a second entry on it does not parse, because the bot would treat the two as one paper. Unlike a title, the
+# label of an extra link is one word, so "[code](..) - released in 2026" is no second entry.
+ENTRY_RE = re.compile(r"^- \[(?P<title>[^\]]+)\]\((?P<url>\S+?)\) - (?P<label>[^\[]+? \d{4}(?:\.\d{2})?)\."
+                      r"(?P<rest>(?: (?!.*\[[^\]]* [^\]]*\]\(\S+?\) - [^\[]*\d{4}).*)?)$")
+BULLET = re.compile(r"^\s*(?:[-–—•]\s*|[*+]\s+|\d+[.)]\s+)?(?=\[)")  # "* [", "-[", "1. [" and "[" all mean "- ["
+# A line that is meant to be an entry, readable or not. An indented one is a remark, unless it is a link and then a year.
+ITEM = re.compile(r"(?:[-–—•*+]|\d+[.)]) |[-–—•]?\[|\s+(?:[-–—•*+]\s*|\d+[.)]\s+)?\[[^\]]+\]\(\S+?\)[ ,;:][^\[]*\d{4}")
 LINK_RE = re.compile(r"\[(?P<kind>[^\]]+)\]\((?P<url>[^)\s]+)\)")  # the extra links after the label
 DOI_RE = re.compile(r"doi\.org/(10\.\d{4,9}/\S+?)(?=\)(?:[,\s]|$)|[\s\]]|$)", re.I)
 ARXIV_RE = re.compile(r"arxiv\.org/(?:abs|pdf)/(\d{4}\.\d{4,5})", re.I)
@@ -340,8 +347,10 @@ def clean_venue(t):
 
 
 def norm_title(t):
-    """Lower-case words and digits only. NFKC makes "Fe₃O₄" and "Fe3O4" the same."""
-    return " ".join(re.findall(r"[a-z0-9]+", unicodedata.normalize("NFKC", clean_text(t)).lower()))
+    """Lower-case words and digits only. NFKC makes "Fe₃O₄" and "Fe3O4" the same. A title without any Latin letters
+    keeps its own, or all such titles would be the same."""
+    low = unicodedata.normalize("NFKC", clean_text(t)).lower()
+    return " ".join(re.findall(r"[a-z0-9]+", low) or re.findall(r"\w+", low))
 
 
 NUMBERS = {w: str(n) for n, w in enumerate("zero one two three four five six seven eight nine ten".split())}
@@ -1002,10 +1011,11 @@ def line_ids(line):
 
 
 def list_entries(path):
+    """The entries of README.md or NEW_PAPERS.md that can be read, in their usual form."""
     if not path.exists():
         return []
     out = []
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line in readme_lines() if path == README else path.read_text(encoding="utf-8").splitlines():
         line = BULLET.sub("- ", line)
         m = ENTRY_RE.match(line)
         if m:
@@ -1013,15 +1023,31 @@ def list_entries(path):
     return out
 
 
-def unreadable_ids():
-    """The papers on README lines that were typed by hand and cannot be read. They are not new either."""
-    lines = (BULLET.sub("- ", x) for x in README.read_text(encoding="utf-8").splitlines())
-    return {k for x in lines if x.startswith("- [") and not ENTRY_RE.match(x) for k in line_ids(x)}
+def entry_lines(lines):
+    """(line number, line, its parts, line number of its heading) for every line in the paper sections of README.md that
+    is an entry, or is meant to be one and cannot be read. Its parts are None then."""
+    sections, heading, in_list = {s[0] for s in readme_structure(lines)}, 0, False
+    for n, line in enumerate(lines, 1):
+        if line.startswith(("## ", "### ", "#### ")):
+            heading = n
+            if line.startswith("## "):
+                in_list = line[3:].strip() in sections
+        elif in_list:
+            m = ENTRY_RE.match(BULLET.sub("- ", line))
+            if m or ITEM.match(line):
+                yield n, line, m, heading
+
+
+def unreadable_papers():
+    """(IDs, titles) on the README lines that `check` reports as unreadable. Those papers are not new either."""
+    lines = [line for _, line, m, _ in entry_lines(readme_lines()) if not m]
+    return {k for x in lines for k in line_ids(x)}, {norm_title(t) for x in lines for t in re.findall(r"\[([^\]]+)\]\(", x)}
 
 
 def normalise_id(token):
     """'doi:..', 'arxiv:..', 'pmid:..', a bare DOI or a bare arXiv ID -> the key used everywhere, or ''."""
-    low = re.sub(r"^https?://arxiv\.org/(?:abs|pdf)/", "", norm_doi(token.strip().rstrip(".,")).lower())
+    low = re.sub(r"^(?:https?://arxiv\.org/(?:abs|pdf|html)/|10\.48550/arxiv\.)", "",
+                 norm_doi(token.strip().rstrip(".,")).lower())
     kind, sep, value = low.partition(":")
     if sep and kind in ("doi", "claimed-doi", "arxiv", "pmid"):
         value = norm_doi(value) if kind.endswith("doi") else re.sub(r"v\d+$", "", value)
@@ -1035,14 +1061,21 @@ def normalise_id(token):
 
 def log_columns(line):
     """(IDs, title) of a line in the log. The bot writes tab-separated lines: date, decision, IDs, title. In a line
-    typed by hand the IDs may be bare or links, with any spacing, and the title is what follows them."""
+    typed by hand the IDs may be bare or links, with any spacing, and the title is what follows them. It may also be
+    an entry copied from README.md or NEW_PAPERS.md."""
     cols = line.split("\t")
     if len(cols) < 3:
         words = re.sub(r"^\s*(?:\d{4}-\d\d-\d\d\s+)?(?:(?:include|maybe|upgrade|exclude)\s+)?", "", line).split()
         at = [i for i, w in enumerate(words) if any(map(normalise_id, re.split("[;,]", w)))]
         start, end = (at[0], at[-1] + 1) if at else (0, 0)
         cols = ["", "", " ".join(words[start:end]), " ".join(words[end:])]
-    return {k for k in map(normalise_id, re.split(r"[;,\s]+", cols[2])) if k}, cols[3].strip() if len(cols) > 3 else ""
+    ids = {k for k in map(normalise_id, re.split(r"[;,\s]+", cols[2])) if k}
+    title = cols[3] if len(cols) > 3 else ""
+    if not ids:
+        ids = {k for k in map(normalise_id, re.split(r"[;,\s()\[\]<>]+", line)) if k}
+        entry = re.search(r"\[([^\]]+)\]\(", line)
+        title = entry[1] if entry else title or cols[2]
+    return ids, title.strip()
 
 
 def load_processed():
@@ -1098,10 +1131,15 @@ def split_known(cands, broad=False):
     listed = list_entries(README)
     queued = list_entries(QUEUE)
     seen_ids, judged = load_processed()
-    seen_ids |= {k for e in queued for k in e["ids"]} | unreadable_ids()
+    unread_ids, unread_titles = unreadable_papers()
+    seen_ids |= {k for e in queued for k in e["ids"]} | unread_ids
     preprints = [e for e in listed if preprint_entry(e)]
     by_id = {k: e for e in listed for k in e["ids"]}
+    common = Counter(w for e in listed for w in set(e["title"].split()))
     fresh, upgrades, possible = [], [], []
+
+    def rare_words(title):  # not "control", "deep" or "magnetic", but words on at most 2% of the listed titles
+        return {w for w in title.split() if common[w] * 50 <= len(listed)}
 
     def queue(c, hit, why):
         c.update(maybe_upgrade_of=hit["line"], why=why)
@@ -1150,25 +1188,32 @@ def split_known(cands, broad=False):
             else:
                 queue(c, hit, VERSION)
             continue
-        if not passes_gate(c, broad):
+        # A preprint may get a rather different title on publication. Without an abstract, which many publishers do not
+        # give, that title may not pass the filter. If it shares a rare word with the old one, a person is asked.
+        i, _ = best_title_match(nt, [e["title"] for e in preprints], RENAMED)
+        renamed = preprints[i] if i is not None else None
+        if renamed and (not upgrade_target(c, renamed, seen_ids) or different_papers(ids, renamed["ids"])):
+            renamed = None
+        on_topic = passes_gate(c, broad)
+        if not on_topic and not (renamed and rare_words(nt) & rare_words(renamed["title"])):
             continue
         # A near-identical title is the same paper, unless the IDs or the numbering ("Part II") say otherwise. When a
         # word was added or swapped, it may be another paper, so the judge sees it and a person has the last word.
         known = ([(e["title"], e["ids"], e["line"]) for e in listed + queued]
-                 + [(title, keys, "") for title, keys in judged])
+                 + [(title, keys, "") for title, keys in judged] + [(title, set(), "") for title in unread_titles])
         near = [known[i] for i, _ in similar_titles(nt, [title for title, _, _ in known])]
         near = [x for x in near if x[0] == nt or (numbering(x[0]) == numbering(nt) and not different_papers(ids, x[1]))]
         if any(same_words(nt, title) for title, _, _ in near):
+            continue
+        if not on_topic:
+            queue(c, renamed, VERSION)
             continue
         twin = next((line for _, _, line in near if line), None)
         if twin:
             where = "listed" if any(e["line"] == twin for e in listed) else "waiting"
             c["apart"] = f"nearly the same title as the {where} {name_of(twin)}{ONE_PAPER}"
-        else:  # a preprint may get a rather different title on publication
-            i, _ = best_title_match(nt, [e["title"] for e in preprints], RENAMED)
-            hit = preprints[i] if i is not None else None
-            if hit and upgrade_target(c, hit, seen_ids) and not different_papers(ids, hit["ids"]):
-                c.update(maybe_upgrade_of=hit["line"], apart=VERSION.replace("{listed}", name_of(hit["line"])))
+        elif renamed:
+            c.update(maybe_upgrade_of=renamed["line"], apart=VERSION.replace("{listed}", name_of(renamed["line"])))
         fresh.append(c)
     return fresh, upgrades, possible
 
@@ -1409,16 +1454,27 @@ def fetch(days, broad=False):
 # --------------------------------------------------------------------------- README structure
 
 def readme_structure(lines):
-    """[(name, description, [subgroups])] for every list section of README.md, in order."""
-    out = []
-    for i, line in enumerate(lines):
-        if line.startswith("## "):
-            desc = next((x.strip().strip("*") for x in lines[i + 1:i + 4]
-                         if x.startswith("*") and x.rstrip().endswith("*")), "")
-            out.append((line[3:].strip(), desc, []))
-        elif line.startswith("#### ") and out:
-            out[-1][2].append(line[5:].strip())
-    return [s for s in out if s[1]]
+    """[(name, description, [subgroups])] for every section of README.md that holds papers, in order. The description is
+    the line in italics below the heading. A section without one counts when at least half of its bullets are entries with
+    a DOI or arXiv link, so news or a list of lectures is left alone. Contents, which has links to the sections and no
+    papers, does not count. The last subgroup is "" when papers stand above the first one: a new paper goes there unless
+    the judge names a subgroup."""
+    out, heads = [], [i for i, line in enumerate(lines) if line.startswith("## ")]
+    for i, end in zip(heads, heads[1:] + [len(lines)]):
+        part = [x for x in lines[i + 1:end] if x.strip()]
+        entries = [x for x in part if ENTRY_RE.match(BULLET.sub("- ", x))]
+        desc = next((x.strip().strip("*") for x in lines[i + 1:i + 4]
+                     if x.startswith("*") and x.rstrip().endswith("*")), "")
+        if not entries and (not desc or any("](#" in x for x in part)):
+            continue
+        if not desc:
+            if 2 * sum(bool(line_ids(x)) for x in entries) < sum(bool(ITEM.match(x)) for x in part):
+                continue
+            desc = "Papers." if part[0].startswith("#") or ITEM.match(part[0]) else part[0].strip()
+        groups = [k for k, x in enumerate(part) if x.startswith("#### ")]
+        above = bool(groups) and any(x in entries for x in part[:groups[0]])
+        out.append((lines[i][3:].strip(), desc, [part[k][5:].strip() for k in groups] + [""] * above))
+    return out
 
 
 def section_starting(sections, prefix):
@@ -1458,7 +1514,7 @@ def keyword_judgement(c, sections):
                             if not title_only and pattern.search(c["abstract"])), None)
         section = section or section_starting(sections, DEFAULT_SECTION)
     return {"decision": "maybe", "section": section or "", "subgroup": subgroup,
-            "reason": "matched " + ", ".join(dict.fromkeys(hits)), "judge": "keyword rules"}
+            "reason": "matched " + (", ".join(dict.fromkeys(hits)) or "no keywords"), "judge": "keyword rules"}
 
 
 # --------------------------------------------------------------------------- language-model judge
@@ -1542,7 +1598,7 @@ def safe_reason(text):
 
 
 def llm_judge(llm, batch, sections, guide):
-    menu = "\n".join(f"- {name}: {desc}" + (f" Subgroups: {'; '.join(subs)}." if subs else "")
+    menu = "\n".join(f"- {name}: {desc}" + (f" Subgroups: {'; '.join(s or 'none of these' for s in subs)}." if subs else "")
                      for name, desc, subs in sections)
     papers = "\n\n".join(f"[c{i}] Title: {c['title']}\nVenue: {c['venue'] or 'unknown'}\n"
                          f"Abstract: {(c['abstract'] or 'not available')[:1800]}" for i, c in enumerate(batch, 1))
@@ -1552,15 +1608,16 @@ def llm_judge(llm, batch, sections, guide):
               '"subgroup": "exact subgroup name when the section has subgroups, else empty", '
               '"reason": "at most 20 words"}]}')
     out = parse_json(llm.chat(SYSTEM_PROMPT, prompt))
-    results = out.get("results", []) if isinstance(out, dict) else out
-    by_id = {str(r.get("id", "")).strip("[] "): r for r in results if isinstance(r, dict)}
+    results = out.get("results", out) if isinstance(out, dict) else out
+    results = [r for r in (results if isinstance(results, list) else [results]) if isinstance(r, dict)]
+    by_id = {str(r.get("id", "")).strip("[] "): r for r in results}
     names = {name.lower(): name for name, _, _ in sections}
     subgroups = {name: subs for name, _, subs in sections}
     for i, c in enumerate(batch, 1):
-        r = by_id.get(f"c{i}")
-        decision = str((r or {}).get("decision", "")).strip().lower()
+        r = results[0] if len(results) == len(batch) == 1 else by_id.get(f"c{i}", {})  # one paper: whatever its id
+        decision = str(r.get("decision", "")).strip().lower()
         if decision not in ("include", "maybe", "exclude"):
-            continue  # keep the keyword result
+            raise ValueError("no decision in the reply")
         section = names.get(str(r.get("section", "")).strip().lower())
         if decision != "exclude" and not section:
             decision, section = "maybe", c["section"]
@@ -1613,7 +1670,7 @@ def judge(data, llm=None):
                      f"so it was queued.")
         for c in new:  # a paper goes straight into README only if the strict keyword filter agrees
             if c["decision"] == "include" and not passes_gate(c, broad=False):
-                c.update(decision="maybe", reason=f"{c['reason']} (loose keyword match only, so kept for review)")
+                c.update(decision="maybe", reason=f"{c['reason']} (no match in the strict keyword filter, so kept for review)")
     for c in new:
         if c.get("apart") and c["decision"] != "exclude":
             c.update(decision="maybe", reason=f"{c['reason']}; {c['apart']}")
@@ -1642,7 +1699,7 @@ LOG_HEADER = """# Papers the daily update has already looked at, so it never jud
 #   maybe    queued in NEW_PAPERS.md
 #   upgrade  README entry switched to its published version
 #   exclude  not added: out of scope, a second copy, or not a paper (a correction, a dataset, ...)
-# To block a paper for good, add a line by hand, for example:
+# To block a paper for good, add a line by hand, without a # before it, for example:
 # 2026-11-24  exclude  10.1234/abcd.5678  Title of the paper
 # A DOI or arXiv ID is enough, with or without the rest of the line. The title also blocks other versions of the paper.
 # "claimed-doi" marks a DOI that is linked to a listed preprint with another title. The DOI itself is not blocked.
@@ -1735,7 +1792,7 @@ def make_line(c, extra_links=()):
 
 
 def region(lines, section, subgroup=""):
-    """Line range of the entries under a section (or one of its subgroups). Headings compare trimmed."""
+    """Line range of the entries under a section, above its subgroups, or under one of them. Headings compare trimmed."""
     s = next((i for i, x in enumerate(lines) if x.startswith("## ") and x[3:].strip() == section), None)
     if s is None:
         return None
@@ -1745,8 +1802,12 @@ def region(lines, section, subgroup=""):
         s = next((i for i in range(s, e) if lines[i].startswith("#### ") and lines[i][5:].strip() == subgroup), None)
         if s is None:
             return None
-        e = next((i for i in range(s + 1, e) if lines[i].startswith("#### ")), e)
-    return s, e
+    return s, next((i for i in range(s + 1, e) if lines[i].startswith("#### ")), e)
+
+
+def below(lines, i):
+    """The index after the entry on line i and the indented remarks below it."""
+    return next((j for j in range(i + 1, len(lines)) if not re.match(r"\s+\S", lines[j])), len(lines))
 
 
 def insert_sorted(lines, section, subgroup, entry):
@@ -1761,7 +1822,7 @@ def insert_sorted(lines, section, subgroup, entry):
     if pos is not None:
         lines.insert(pos, entry)
     elif items:
-        lines.insert(items[-1] + 1, entry)
+        lines.insert(below(lines, items[-1]), entry)
     else:
         p = s + 1
         while p < e and (not lines[p].strip() or lines[p].startswith("*")):
@@ -1804,15 +1865,18 @@ def published_line(listed, c):
 
 
 def upgrade_entry(lines, c):
-    """Swap a listed entry for published_line(entry, c), and put it where its new date belongs."""
+    """Swap a listed entry for published_line(entry, c), and put it where its new date belongs, with its remarks."""
     idx = lines.index(c["upgrade_of"]) if c.get("upgrade_of") in lines else None
     entry = published_line(c["upgrade_of"], c) if idx is not None else None
     if entry is None:
         return False
     section, subgroup = section_of(lines, idx)
-    del lines[idx]
+    remarks = lines[idx + 1:below(lines, idx)]
+    del lines[idx:idx + 1 + len(remarks)]
     if not insert_sorted(lines, section, subgroup, entry):
         lines.insert(idx, entry)
+    at = lines.index(entry) + 1
+    lines[at:at] = remarks
     c["line"] = entry
     return True
 
@@ -1825,19 +1889,21 @@ def write_queue(new_blocks, sections, settled=()):
     What a person wrote there stays where it was: at the top of its section, or under the same paper."""
     header, notes, blocks = QUEUE_HEADER, {}, {}
     if QUEUE.exists():
-        head, sep, body = QUEUE.read_text(encoding="utf-8").partition("\n### ")
-        header = head.replace(EMPTY_QUEUE, "").rstrip() + "\n"
-        block, gap = [], False  # the lines of one paper, or those above the first paper of a section
-        for line in (("### " + body) if sep else "").splitlines():
+        lines = QUEUE.read_text(encoding="utf-8").splitlines()
+        top = next((i for i, x in enumerate(lines) if x.startswith("### ") or ENTRY_RE.match(BULLET.sub("- ", x))), len(lines))
+        header = "\n".join(lines[:top]).replace(EMPTY_QUEUE, "").rstrip() + "\n"
+        current, gap = "Unsorted", False  # for a paper typed above the first heading
+        block = notes.setdefault(current, [])  # the lines of one paper, or those above the first paper of a section
+        for line in lines[top:]:
             if line.startswith("### "):
                 current = line[4:].strip()
                 block = notes.setdefault(current, [])
-            elif ENTRY_RE.match(BULLET.sub("- ", line)) or re.match(r"[*+-]\s+\[", line):
+            elif ENTRY_RE.match(BULLET.sub("- ", line)) or re.match(r"(?:[*+]\s+|[-–—•]\s*)\[", line):
                 block = [BULLET.sub("- ", line)]
                 blocks.setdefault(current, []).append(block)
             elif line.strip():
-                if BOT_NOTE.match(line) and line.lstrip().startswith("- Found") and (
-                        block is notes[current] or any(map(BOT_NOTE.match, block))):
+                if BOT_NOTE.match(line) and (block is notes[current] or (
+                        line.lstrip().startswith("- Found") and any(map(BOT_NOTE.match, block)))):
                     continue  # its paper was moved to README
                 block += [""] * (gap and block != []) + [line]
             gap = not line.strip()
@@ -1903,7 +1969,7 @@ def readme_lines(path=None):
 def insert(data, dry_run=False):
     before, lines = README.read_text(encoding="utf-8").splitlines(), readme_lines()
     if lines != before:
-        note("README.md had entries that were not in order, so they were sorted.")
+        note("README.md had been edited by hand. Its entries are now in the usual form and order again.")
     for problem in readme_problems(lines):
         note(f"README.md, {problem}")
     sections = readme_structure(lines)
@@ -1912,7 +1978,8 @@ def insert(data, dry_run=False):
     queue_blocks, log = [], []
     # results files can be stale (fetched earlier, judged by hand), so check README and the queue again
     listed, waiting = list_entries(README), list_entries(QUEUE)
-    known, titles = {k for e in listed for k in e["ids"]} | unreadable_ids(), {e["title"] for e in listed}
+    known, titles = unreadable_papers()
+    known, titles = known | {k for e in listed for k in e["ids"]}, titles | {e["title"] for e in listed}
     settled = [e for e in waiting if e["url"].lower() in {x["url"].lower() for x in listed}]  # copied, not moved, to README
     for c in data["candidates"]:
         short = f"\"{c['title'][:80]}\""
@@ -1983,6 +2050,9 @@ def insert(data, dry_run=False):
             title = ENTRY_RE.match(c["maybe_upgrade_of"])["title"]
             keys = ["claimed-" + k if k.startswith("doi:") else k for k in keys]
         log.append(f"{TODAY}\t{decision}\t{';'.join(keys)}\t{title}")
+    if done["later"] and data.get("days", 0) > DAYS:
+        note("The daily run may not look back far enough to find the skipped papers again. "
+             f"Run the workflow with days={data['days']} once more.")
     if not dry_run:
         stats = load_update_stats()
         if done["added"] or done["upgraded"] or done["queued"]:
@@ -1990,8 +2060,7 @@ def insert(data, dry_run=False):
         if lines != before or not stats.numbers_fit(lines):  # also after a person edited README.md
             README.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
             stats.main()  # redraw the counts and charts
-        if queue_blocks or settled or not QUEUE.exists():
-            write_queue(queue_blocks, sections, {e["line"] for e in settled})
+        write_queue(queue_blocks, sections, {e["line"] for e in settled})  # also tidies up after a person
         if log:
             existing = PROCESSED.read_text(encoding="utf-8") if PROCESSED.exists() else LOG_HEADER
             PROCESSED.write_text(existing.rstrip("\n") + "\n" + "\n".join(log) + "\n", encoding="utf-8", newline="\n")
@@ -2053,9 +2122,10 @@ def check_readme(before=None):
 
 
 def new_problems(before, after):
-    """The problems of `after` that `before` did not have. Line numbers do not count, because they move."""
+    """The problems of `after` that `before` did not have. Line numbers do not count, because they move, and neither
+    does spelling, because the publisher may write the title of a listed preprint in another way."""
     def plain(problem):
-        return re.sub(r"\bline \d+", "line", problem)
+        return norm_title(re.sub(r"\bline \d+", "line", problem))
 
     old = {plain(p) for p in readme_problems(before)}
     return [p for p in readme_problems(after) if plain(p) not in old]
@@ -2064,21 +2134,21 @@ def new_problems(before, after):
 def readme_problems(lines):
     """Unreadable entries, wrong order, duplicates and future dates. A meeting early next year is not in the future:
     its papers may come out in December."""
-    list_sections = {s[0] for s in readme_structure(lines)}
-    problems, seen, prev, in_list = [], {}, None, False
-    for n, line in enumerate(lines, 1):
-        if line.startswith("## "):
-            in_list, prev = line[3:].strip() in list_sections, None
-            continue
-        if line.startswith("#### "):
-            prev = None
-            continue
-        m = ENTRY_RE.match(BULLET.sub("- ", line))
-        if not in_list or not (m or re.match(r"[*+-] |\[", line)):
-            continue
+    problems, seen, prev, under = [], {}, None, None
+    for n, line, m, heading in entry_lines(lines):
+        if heading != under:
+            prev, under = None, heading
+        keys = {k: k for k in sorted(line_ids(line))}
+        if m:
+            keys[norm_title(m["title"]) or m["title"]] = f"\"{m['title']}\""
+        again = next((k for k in keys if k in seen), None)  # its arXiv ID, its DOI or, when those differ, its title
+        if again:
+            problems.append(f"line {n}: {keys[again]} is also listed on line {seen[again]}")
+        seen.update(dict.fromkeys(keys, n))
         d = re.search(r" (\d{4})(?:\.(\d{2}))?$", m["label"]) if m else None
         if not d or (d.group(2) and not 1 <= int(d.group(2)) <= 12):
-            problems.append(f"line {n}: entry cannot be read: {line[:90]}")
+            what = "two entries on one line" if len(re.findall(r"\]\(\S+?\) - ", line)) > 1 else "entry cannot be read"
+            problems.append(f"line {n}: {what}: {line[:90]}")
             continue
         if m["rest"].rstrip().endswith("🌟") != ("[code](" in m["rest"].lower()):
             problems.append(f"line {n}: the 🌟 mark and the [code] link must go together")
@@ -2088,10 +2158,6 @@ def readme_problems(lines):
         if prev and key > prev:
             problems.append(f"line {n}: not newest first: {m['label']}")
         prev = key
-        for k in line_ids(line):
-            if k in seen:
-                problems.append(f"line {n}: {k} is also listed on line {seen[k]}")
-            seen[k] = n
     return problems
 
 
@@ -2111,7 +2177,7 @@ def main(argv=None):
     p_check.add_argument("--before", metavar="FILE",
                          help="an earlier README.md; report only problems that are new since then")
     for p in (p_run, p_fetch):
-        p.add_argument("--days", type=int, default=10, help="how many days back to search (default 10)")
+        p.add_argument("--days", type=int, default=DAYS, help=f"how many days back to search (default {DAYS})")
         p.add_argument("--broad", action="store_true",
                        help="use the loose keyword filter even without LLM_API_KEY (for judging by hand)")
     for p in (p_judge, p_insert):

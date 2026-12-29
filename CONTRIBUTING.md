@@ -84,7 +84,7 @@ python scripts/test_scripts.py
 3. **Judge.** It judges the rest against [`scripts/curation_guide.md`](scripts/curation_guide.md), one paper per request.
    - A paper goes straight into README only if the model accepts it and the strict keyword filter agrees. A paper the model rejects is only logged. All others wait in NEW_PAPERS.md.
    - After any change, the counts, the two charts and the numbers table are refreshed.
-4. **Update preprints.** When a listed arXiv or bioRxiv preprint gets a journal or conference version with the same or nearly the same title, the entry is switched to that version, even if the new abstract would not pass the filter. When the wording differs, or arXiv gives a DOI whose title is different, the paper waits in NEW_PAPERS.md instead. So does a new paper whose title is only a word away from one on the list, unless the two have different publisher DOIs or different arXiv IDs. A published paper whose title is at least 75% alike to a listed preprint also waits, because titles often change on publication. Physical Review papers are listed when they are accepted, and their month is corrected when they come out.
+4. **Update preprints.** When a listed arXiv or bioRxiv preprint gets a journal or conference version with the same or nearly the same title, the entry is switched to that version, even if the new abstract would not pass the filter. When the wording differs, or arXiv gives a DOI whose title is different, the paper waits in NEW_PAPERS.md instead. So does a new paper whose title is only a word away from one on the list, unless the two have different publisher DOIs or different arXiv IDs. Titles often change on publication, so a published paper whose title is at least 75% alike to a listed preprint waits as well, unless the model rejects it. If it does not pass the filter, it waits only when the two titles share a word that is rare on the list, and the model is not asked. Physical Review papers are listed when they are accepted, and their month is corrected when they come out.
 5. **Check, log and push.** Every run also sorts the sections and corrects the counts, in case someone added an entry by hand. Before it commits, `python scripts/daily_update.py check` confirms that every entry:
    - can be read;
    - is in newest-first order;
@@ -96,7 +96,7 @@ python scripts/test_scripts.py
 
    If the update itself broke the list, the run stops without committing. Otherwise every judged paper is logged in [`scripts/processed_ids.txt`](scripts/processed_ids.txt) and the result is pushed. A mistake that was already there, such as an entry typed in the wrong format, does not hold the update up. The run is then marked as failed, and its log names the line.
 
-Every run also moves the date on the "last checked" badge next to the title. So the README shows that the bot is still running on days with nothing new, which end in a small commit called "Daily check, nothing new". The "Last updated" line under the title shows when the list itself last changed.
+Every run also moves the date on the "last checked" badge next to the title. So the README shows that the bot is still running on days with nothing new, which end in a small commit called "Daily check, nothing new". The "Last updated" line under the title moves when the bot adds or updates a paper, and when the order or the counts have changed.
 
 It costs nothing. GitHub Actions is free for public repositories, and every data source is free.
 
@@ -118,6 +118,7 @@ Free tiers change over time. If the model calls fail, the run still finishes, th
 - To accept a paper, move its line into the matching section of README.md and delete the note under it. Any place in the section will do: the next daily update sorts the list and corrects the counts. Run `python scripts/update_stats.py` to do that at once.
 - To accept the published version of a listed preprint, put its line in place of the preprint's line and delete the note.
 - To reject a paper, delete its line and the note under it.
+- To take a listed paper out for good, delete its line and block it as follows.
 - To block a paper for good, add it to `scripts/processed_ids.txt`. The header at the top of that file shows the format.
 
 **Running by hand.** On GitHub, open Actions → Daily paper update → Run workflow. Enter a larger "days" value to look further back, for example after a break. Locally:

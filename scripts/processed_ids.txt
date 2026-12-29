@@ -5,7 +5,7 @@
 #   maybe    queued in NEW_PAPERS.md
 #   upgrade  README entry switched to its published version
 #   exclude  not added: out of scope, a second copy, or not a paper (a correction, a dataset, ...)
-# To block a paper for good, add a line by hand, for example:
+# To block a paper for good, add a line by hand, without a # before it, for example:
 # 2026-11-24  exclude  10.1234/abcd.5678  Title of the paper
 # A DOI or arXiv ID is enough, with or without the rest of the line. The title also blocks other versions of the paper.
 # "claimed-doi" marks a DOI that is linked to a listed preprint with another title. The DOI itself is not blocked.

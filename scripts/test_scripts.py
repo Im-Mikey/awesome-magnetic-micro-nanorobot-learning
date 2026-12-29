@@ -104,7 +104,7 @@ def record(title, venue="IEEE Robotics and Automation Letters", kind="journal-ar
 
 
 def whole_run(du, found, crossref=None, outage=(), verdict="include", section="Control and Navigation", refused=(),
-              unregistered=(), link_ok=lambda url: True, model=None):
+              unregistered=(), link_ok=lambda url: True, model=None, days=10):
     """One complete daily run, main(["run"]), with only the outside world faked: the search returns `found`,
     Crossref answers from `crossref` (DOI -> record), fails for the DOIs in `outage` and refuses to look up the
     titles in `refused`, the DOIs in `unregistered` do not resolve, and the judge gives every paper the same verdict,
@@ -148,7 +148,7 @@ def whole_run(du, found, crossref=None, outage=(), verdict="include", section="C
     du._crossref_failures = 0
     du.NOTES.clear()
     try:
-        du.main(["run", "--summary", str(summary)])
+        du.main(["run", "--summary", str(summary), "--days", str(days)])
     finally:
         du.SOURCES, du.get_json, du.link_ok, du.LLM.from_env = real
     readme, log = (p.read_text(encoding="utf-8").splitlines() for p in (du.README, du.PROCESSED))
@@ -516,6 +516,7 @@ def whole_run_checks(du, us, copy, check):
         ("Mechanism Design for Robotics", "MEDER 2024"): "MEDER 2024",
         ("Automation 2024: Advances in Automation, Robotics and Measurement Techniques", ""): "Automation 2024",
         ("Intelligent Systems and Networks", "Selected Articles from ICISN 2025, Vietnam"): "ICISN 2025",
+        ("Proceedings of The 17th Hamlyn Symposium on Medical Robotics 2025", ""): "HSMR 2025",
     }
     topics = iter(("steering in branching vessels", "cargo release under pulsatile flow", "rolling on rough tissue",
                    "docking at a moving target", "crossing a mucus barrier", "gradient climbing in brain ventricles",
@@ -1091,6 +1092,27 @@ def two_title_checks(du, check, reset):
     check("whole run: two arXiv IDs settle it: a similar title is another paper", len(run.added) == 1 and doi in run.added[0])
     reset()
 
+    old, new = "Fast Online Learning for Coil Control", "Fast Online Learning for Precise Coil Control"
+    whole_run(du, [dict(title=old, arxiv="2611.32007", abstract="We steer magnetic microrobots with a neural network.", **ARXIV)])
+    start = [(p, p.read_text(encoding="utf-8")) for p in (du.README, du.QUEUE, du.PROCESSED)]
+    runs = [whole_run(du, [], {"10.1109/t.4": record(new)}, verdict="exclude") for day in range(2)]
+    check("whole run: a new title without a robot in it, and no abstract, is a question for a person, asked once",
+          [len(run.logged) for run in runs] == [1, 0] and [run.asked for run in runs] == [[], []] and f"[{old}]" in readme()
+          and f"[{new}]" not in readme() and f'published version of the listed "{old}"' in runs[1].queue)
+    for path, text in start:
+        path.write_text(text, encoding="utf-8")
+    du.PROCESSED.write_text(start[2][1] + f"exclude {new}\n", encoding="utf-8")
+    check("whole run: unless a person has blocked its title", whole_run(du, [], {"10.1109/t.4": record(new)}).logged == [])
+    du.PROCESSED.write_text(start[2][1], encoding="utf-8")
+    other = "Extrusion Control with Deep Reinforcement Learning"
+    whole_run(du, [dict(title="Ferrofluid Coil Control with Deep Reinforcement Learning", arxiv="2611.32008", **ARXIV)])
+    for what, title, doi, more in (("a preprint", new, "10.2139/ssrn.77", dict(venue="SSRN", venue_type="preprint")),
+                                   ("a title that is alike in common words only", other, "10.1109/t.5", JOURNAL)):
+        run = whole_run(du, [dict(title=title, doi=doi, **more)], {doi: record(title, more["venue"])})
+        check(f"whole run: nor is it {what}", run.asked == run.logged == [] and du.best_title_match(
+            du.norm_title(title), [e["title"] for e in du.list_entries(du.README)], du.RENAMED)[0] is not None)
+    reset()
+
     one, two = (f"{drl} swarms, Part {n}: Formation Control" for n in ("I", "II"))
     whole_run(du, [dict(title=one, arxiv="2611.32005", **ARXIV)])
     run = whole_run(du, [dict(title=two, doi="10.1109/t.3", arxiv="2611.32006", **JOURNAL)], {"10.1109/t.3": record(two)})
@@ -1108,6 +1130,12 @@ def two_title_checks(du, check, reset):
     reset()
     tumbling = "Tumbling Magnetic Microrobots for Biomedical Applications", "A Tumbling Magnetic Microrobot System for Biomedical Applications"
     check("titles: 'Microrobots' and 'Microrobot System' are different", not du.same_words(*map(du.norm_title, tumbling)))
+    reset()
+    titles = ("磁性微型机器人的强化学习", "微型游动机器人的视觉跟踪")
+    about = "We train a deep reinforcement learning policy for magnetic microrobot navigation."
+    runs = [whole_run(du, [dict(JOURNAL, title=t, doi=f"10.1109/z.{n}", abstract=about)], {f"10.1109/z.{n}": record(t)}) for n, t in enumerate(titles)]
+    check("whole run: two papers whose titles have no Latin letters are two papers", [len(run.asked) for run in runs] == [1, 1])
+    reset()
 
 
 def model_checks(du, check, reset):
@@ -1123,6 +1151,7 @@ def model_checks(du, check, reset):
             ("one paper refused", [good, refused, good, good, good], 5, 4),
             ("bad replies now and then", [chat, refused, good, chat, chat], 5, 1),
             ("three bad replies in a row", [good, chat, refused, chat], 4, 1),
+            ("a word that is not a decision", [good, good.replace("include", "accept"), good, good, good], 5, 4),
             ("an error of the server", [good, down], 2, 1), ("no time left", [good, late], 2, 1)):
         replies = iter(answers)
 
@@ -1135,6 +1164,11 @@ def model_checks(du, check, reset):
         run = whole_run(du, papers, {p["doi"]: record(p["title"]) for p in papers}, model=model)
         check(f"model: {what}: {asked} papers asked, {added} added, the others wait", (len(run.asked), len(run.added)) == (asked, added)
               and sum(p["doi"] + ")" in run.queue for p in papers) == 5 - added and "language model" in run.report)
+        reset()
+    alone = json.loads(good)["results"][0]
+    for what, reply in (("without the wrapper", alone), ("in a bare list", [alone]), ("with another id", {"results": [dict(alone, id="1")]})):
+        run = whole_run(du, papers[:1], {papers[0]["doi"]: record(titles[0])}, model=lambda prompt: json.dumps(reply))
+        check(f"model: a verdict {what} is a verdict", len(run.added) == 1 and run.notes == [])
         reset()
 
 
@@ -1204,7 +1238,7 @@ def by_hand_checks(du, us, check, reset):
     run = whole_run(du, [dict(paper[a], doi="", arxiv="2611.33002")], known)  # the same paper turns up on arXiv
     check("by hand: a paper typed into README is sorted and counted by the next run", run.problems == [] and line in read(du.README).splitlines()
           and numbers() == [n + 1 for n in before] and "2611.33002" not in read(du.README))
-    check("by hand: and it leaves the queue", a not in run.queue and "not in order" in run.report)
+    check("by hand: and it leaves the queue", a not in run.queue and "had been edited by hand" in run.report)
     after = read(du.README)
     check("by hand: the run after that changes nothing", whole_run(du, [], known).notes == [] and read(du.README) == after)
     du.README.write_text(after.replace(line + "\n", ""), encoding="utf-8")
@@ -1225,24 +1259,217 @@ def by_hand_checks(du, us, check, reset):
     reset()
 
     # --- wherever in its section a person puts an entry, with or without its bullet, note and blank lines
-    entries = [f"- [{x}](https://doi.org/10.1/{x}) - {label}." for x, label in (("a", "X 2026.05"), ("b", "IROS 2026"), ("c", "X 2025.01"))]
-    section, typed = ["## Some Section", "", "*Its description.*", "", *entries, "", "---", "", "## Next", "", "Text."], "[new](https://doi.org/10.1/n) - X 2026.01."
+    entries = [f"- [{x}](https://doi.org/10.1109/{x}) - {label}." for x, label in (("a", "X 2026.05"), ("b", "IROS 2026"), ("c", "X 2025.01"))]
+    section, typed = ["## Some Section", "", "*Its description.*", "", *entries, "", "---", "", "## Next", "", "Text."], "[new](https://doi.org/10.1109/n) - X 2026.01."
     want, wrong = section[:5] + [f"- {typed}"] + section[5:], []
-    for bullet, at, above, below, note in itertools.product(("- ", "* ", "+ ", " - ", ""), range(1, 9), ([], [""]), ([], [""]), (
+    for bullet, at, above, below, note in itertools.product(("- ", "* ", "+ ", " - ", "-", "– ", "• ", "1. ", ""), range(1, 9), ([], [""]), ([], [""]), (
             [], ["  - Found 2026-12-20 in arXiv. Suggested: Some Section. Why: ok (keyword rules)"])):
         lines = section[:at] + above + [bullet + typed] + note + below + section[at:]
         us.tidy(lines)
         if lines != want:
             wrong.append((bullet, at, above, below, note))
     check("by hand: an entry may be typed anywhere in its section", wrong == [])
-    lines = section[:4] + [entries[2], "  - A remark.", "- [Cannot be read](https://doi.org/10.1/x), 2026", entries[0], entries[1], ""]
+    lines = section[:4] + [entries[2], "  - A remark.", "- [Cannot be read](https://doi.org/10.1109/x), 2026", entries[0], entries[1], ""]
     us.tidy(lines)
     check("by hand: a remark moves with its entry, and an entry that cannot be read keeps its place", lines == section[:4] + [
-        entries[0], "- [Cannot be read](https://doi.org/10.1/x), 2026", entries[1], entries[2], "  - A remark.", ""])
+        entries[0], "- [Cannot be read](https://doi.org/10.1109/x), 2026", entries[1], entries[2], "  - A remark.", ""])
     for name, text in (("the README", read(du.README)), ("a section with a line in italics below it", "\n".join(section[:8] + ["*See also this.*", ""]))):
         lines = text.splitlines()
         us.tidy(lines)
         check(f"by hand: {name} stays as it is when it is in order", lines == text.splitlines())
+
+    # --- forms that a person may use, and that the bot must understand
+    def typed_in(*new, below="## Control and Navigation"):
+        text = read(du.README)
+        assert f"\n{below}\n" in text
+        du.README.write_text(text.replace(f"\n{below}\n", "\n".join(["", below, "", *new, ""]), 1), encoding="utf-8")
+
+    line = f"- [{a}](https://doi.org/10.1109/q.0) - IEEE RA-L 2026.11."
+    for bullet in ("-", "– ", "* ", "• ", "1. "):
+        typed_in(bullet + line[2:])
+        run = whole_run(du, [dict(title=a, arxiv="2611.33002", **ARXIV), paper[a]], known)
+        check(f"by hand: '{bullet}[' is an entry, so the paper is not new", run.logged == run.problems == [] and read(du.README).count(a) == 1
+              and line in read(du.README).splitlines())
+        reset()
+    for link in ("https://doi.org/10.48550/arXiv.2611.33001", "https://arxiv.org/html/2611.33001v2", "https://arxiv.org/pdf/2611.33001"):
+        typed_in(f"- [{a}]({link}) - arXiv 2026.11.")
+        run = whole_run(du, [paper[a]], known)
+        check(f"by hand: a preprint linked as {link[8:27]} is switched to its published version", read(du.README).count(a) == 1
+              and f"{line} [arXiv](https://arxiv.org/abs/2611.33001)" in read(du.README).splitlines() and len(run.notes) == 1)
+        reset()
+    typed_in("## Safety", "", "### Theory", "", "- [T1](https://doi.org/10.1109/t1) - X 2023.05.", "- [T2](https://doi.org/10.1109/t2) - X 2026.05.", "",
+             "### Practice", "", "- [P1](https://doi.org/10.1109/p1) - X 2022.05.", "- [P2](https://doi.org/10.1109/p2) - X 2026.08.", "", "## More", "")
+    check("by hand: groups under '###' stay apart, each in order", whole_run(du, [], known).problems == [] and "\n".join([
+        "#### Theory", "", "- [T2](https://doi.org/10.1109/t2) - X 2026.05.", "- [T1](https://doi.org/10.1109/t1) - X 2023.05.", "",
+        "#### Practice", "", "- [P2](https://doi.org/10.1109/p2) - X 2026.08.", "- [P1](https://doi.org/10.1109/p1) - X 2022.05.", ""]) in read(du.README))
+    reset()
+    typed_in("## Safety", "", "### Theory", "", "- [T](https://doi.org/10.1109/t) - X 2023.05.", "",
+             "### Practice", "", "- [P](https://doi.org/10.1109/p) - X 2026.08.", "", "## More", "")
+    check("check: groups under '###' need no common order", du.check_readme() == [])
+    reset()
+    for what, about in (("with a plain description", ["Learning to avoid harm.", ""]), ("without a description", [])):
+        typed_in("## Safety", "", *about, "- [One](https://doi.org/10.1109/one), X 2026.05.", "- [Two](https://doi.org/10.1109/two) - X 2026.04.",
+                 "- [Two](https://doi.org/10.1109/two) - X 2026.04.", "", "## More", "")
+        run = whole_run(du, [paper[a]], known, section="Safety")
+        check(f"by hand: a new section {what} is checked like the others, and used", len(run.problems) == 2
+              and f"- Safety: {about[0] if about else 'Papers.'}" in run.asked[0] and [s for s in du.readme_structure(read(du.README).splitlines())
+              if s[0] == "Contents"] == [] and read(du.README).index("## Safety") < read(du.README).index(a) < read(du.README).index("## More"))
+        reset()
+
+    typed_in("## Safety", "", "*Learning to avoid harm.*", "", "- [See also](#contents)", line, "", "## More", "")
+    run = whole_run(du, [paper[b]], known, section="Safety")
+    check("by hand: a link to another section does not hide a section", len(run.problems) == 1 and "- Safety: Learning to" in run.asked[0]
+          and read(du.README).index("## Safety") < read(du.README).index(b) < read(du.README).index("## More"))
+    reset()
+
+    typed_in("## Lectures and Other Lists", "", "- [Small-Scale Robotics](https://www.youtube.com/watch?v=abc) - ETH Zurich 2025.",
+             "- [Awesome Soft Robotics](https://github.com/lab/awesome-soft-robotics)", "- [MARSS](https://marss-conference.org), every summer", "",
+             "## News", "", f"- 2026-12-20: our paper [{b}](https://doi.org/10.1109/q.1) is out.",
+             f"- [{c}](https://doi.org/10.1109/q.2) is out too.", "", "## More", "", below="## Surveys and Perspectives")
+    run = whole_run(du, [paper[b], paper[c]], known)
+    check("by hand: news and a list of other things are left alone, and a paper in the news is still new", run.problems == []
+          and len(run.added) == 2 and not re.search("^- (Lectures|News)", run.asked[0], re.M))
+    reset()
+
+    # --- a group in a section whose other papers are in none
+    for group, order in (("", (a, b, "#### Underwater", d)), ("underwater", (a, "#### Underwater", b, d))):
+        typed_in(line, "", "### Underwater", "", f"- [{d}](https://doi.org/10.1109/q.3) - IEEE RA-L 2026.10.", "", "## More", "")
+        run = whole_run(du, [paper[b]], known, model=lambda prompt: json.dumps({"results": [{"id": "c1", "decision": "include",
+                        "section": "Control and Navigation", "subgroup": group, "reason": "ok"}]}))
+        places = [read(du.README).index(x) for x in order]
+        check(f"by hand: a new paper goes {'to a group that the judge names' if group else 'above the groups if the judge names none'}",
+              places == sorted(places) and run.problems == [] and "Subgroups: Underwater; none of these." in run.asked[0])
+        reset()
+    typed_in(f"- [{a}](https://arxiv.org/abs/2611.33001) - arXiv 2026.10.", "", "### Underwater", "",
+             f"- [{d}](https://doi.org/10.1109/q.3) - IEEE RA-L 2026.10.", "", "## More", "")
+    whole_run(du, [paper[a]], known)
+    check("by hand: a preprint in no group stays in none when its published version comes",
+          read(du.README).index(f"[{a}](https://doi.org/10.1109/q.0)") < read(du.README).index("#### Underwater"))
+    reset()
+
+    # --- one paper twice, and two papers on one line
+    typed_in(f"- [{a}](https://doi.org/10.1109/q.0) - IEEE RA-L 2026.11.", "", "## More", "", f"- [{a}](https://arxiv.org/abs/2611.33002) - arXiv 2026.10.")
+    check("check: one title on two lines is reported", [x.partition(": ")[2] for x in du.check_readme() if a in x] == [
+        f'"{a}" is also listed on line {read(du.README).splitlines().index(line) + 1}'])
+    reset()
+    typed_in("*Steering.*", "", f"- [{a.title()}](https://ieeexplore.ieee.org/document/1) - IEEE RA-L 2026.11.", "", "## More", "",
+             f"- [{a}](https://arxiv.org/abs/2611.33001) - arXiv 2026.10.")
+    shutil.copy(du.README, du.ROOT / "before.md")
+    whole_run(du, [], {"10.1109/q.0": record(a.title())})
+    check("by hand: nor does it hold up the update when the bot switches one of them and its title is spelled in another way",
+          f"[{a.title()}](https://doi.org/10.1109/q.0)" in read(du.README) and len(du.check_readme()) == 1
+          and du.check_readme(str(du.ROOT / "before.md")) == [])
+    reset()
+    for gap in (" ", ""):
+        typed_in(f"{line}{gap}- [{b}](https://doi.org/10.1109/q.1) - IEEE RA-L 2026.10.")
+        check(f"check: two entries on one line are reported, with {len(gap)} spaces between them", len(whole_run(du, [], known).problems) == 1
+              and "two entries on one line" in du.check_readme()[0])
+        reset()
+        joined = f"- [{a}](https://arxiv.org/abs/2611.33001) - arXiv 2026.11.{gap}- [{b}](https://doi.org/10.1109/q.1) - IEEE RA-L 2026.10."
+        typed_in(joined)
+        run = whole_run(du, [paper[a], paper[b]], known)
+        check("by hand: and neither is lost or listed again, also when one is published", joined in read(du.README).splitlines()
+              and run.asked == run.logged == [] and [read(du.README).count(title) for title in (a, b)] == [1, 1])
+        reset()
+    typed_in(f"- [{a}](https://arxiv.org/abs/2611.33001) - arXiv 2026.13.", "", "## More", "", f"- [{a}](https://arxiv.org/abs/2611.33001) - arXiv 2026.11.")
+    shutil.copy(du.README, du.ROOT / "before.md")
+    whole_run(du, [paper[a]], known)
+    check("by hand: a paper listed twice, once with month 13, does not hold up its published version",
+          "(https://doi.org/10.1109/q.0)" in read(du.README) and du.check_readme(str(du.ROOT / "before.md")) == [])
+    reset()
+    for remark in (" - released in 2026", ", [project page](https://lab.org/x) - with a video."):
+        typed_in(f"{line} [code](https://github.com/lab/code){remark} 🌟")
+        check(f"check: but a remark behind a link is not a second entry, '{remark[-12:]}'", whole_run(du, [], known).problems == [])
+        reset()
+
+    # --- a remark below an entry in README
+    whole_run(du, [dict(title=a, arxiv="2611.33001", **ARXIV)])
+    before = next(x for x in read(du.README).splitlines() if f"[{a}]" in x)
+    du.README.write_text(read(du.README).replace(before, f"{before}\n  - Ask the lab.\n    Its code is promised."), encoding="utf-8")
+    whole_run(du, [paper[a]], known)
+    check("by hand: a remark in README stays with its paper when the published version comes",
+          f"{line} [arXiv](https://arxiv.org/abs/2611.33001)\n  - Ask the lab.\n    Its code is promised.\n- [" in read(du.README))
+    reset()
+    for remark in ("  - Ask the lab.", " - Ask the lab."):
+        typed_in("## Safety", "", "*Learning to avoid harm.*", "", line, remark, "", "## More", "")
+        run = whole_run(du, [paper[b]], known, section="Safety")
+        check(f"by hand: a new paper does not come between an entry and its remark, '{remark[:4]}'",
+              f"{line}\n{remark}\n- [{b}](" in read(du.README) and run.problems == [])
+        reset()
+    for remark in (f"  - [{b}](https://doi.org/10.1109/q.1)", f"  - See also [{b}](https://doi.org/10.1109/q.1), 2026.",
+                   f"  - [{b}](https://doi.org/10.1109/q(26)2026-1)"):
+        typed_in(line, remark)
+        run = whole_run(du, [paper[b]], known)
+        check(f"by hand: a paper that is only mentioned in a remark can still be added, '{remark[:7]}'",
+              len(run.added) == 1 and run.problems == [])
+        reset()
+    for indent in ("  - ", "\t* ", " 1. ", "  "):
+        typed_in(line, f"{indent}[{b}](https://doi.org/10.1109/q.1) - IEEE RA-L 2026,11.")
+        run = whole_run(du, [paper[b]], known)
+        check(f"by hand: an entry with a slip in it is reported, not listed again, after {indent!r}", not run.added and len(run.problems) == 1)
+        reset()
+
+    # --- slips in or near Contents, which has the counts in it, do not hold up the updates
+    for what, old, new in (("a line in italics under Contents", "## Contents\n", "## Contents\n\n*Newest first.*\n"),
+                           ("a space before a heading", "\n## Surveys and Perspectives\n", "\n ## Surveys and Perspectives\n")):
+        du.README.write_text(read(du.README).replace(old, new, 1), encoding="utf-8")
+        shutil.copy(du.README, du.ROOT / "before.md")
+        run, problems = whole_run(du, [paper[a]], known), []
+        with contextlib.suppress(SystemExit):
+            du.main(["check", "--before", str(du.ROOT / "before.md")])
+            problems = du.check_readme()
+        check(f"by hand: {what} does not hold up the update", len(run.added) == 1 and run.problems == problems == []
+              and "\n## Surveys and Perspectives\n" in read(du.README) and us.numbers_fit(read(du.README).splitlines()))
+        reset()
+
+    # --- a corrected learning method, on a day without news
+    def methods_row():
+        return re.search(r"^\| 2026\*? .*$", read(du.README), re.M)[0].split("|")[4:6]
+
+    before, tags = methods_row(), json.loads(read(methods_file))
+    key = next(k for x in du.list_entries(du.README) for k in us.entry_keys(x["line"]) if " 2026." in x["line"] and tags.get(k) == "rl")
+    methods_file.write_text(json.dumps(dict(tags, **{key: "dl"})), encoding="utf-8")
+    whole_run(du, [], known)
+    after = [int(before[0]) - 1, int(before[1]) + 1]
+    check("by hand: a corrected learning method reaches the numbers table", [int(n) for n in methods_row()] == after)
+    row = re.search(r"^\| 2026\*? .*$", read(du.README), re.M)[0]
+    for what, cell in (("deleted from", "  "), ("spoiled in", " 6x ")):
+        du.README.write_text(read(du.README).replace(row, row.replace(row.split("|")[2], cell, 1)), encoding="utf-8")
+        whole_run(du, [], known)
+        check(f"by hand: a number {what} that table comes back", row in read(du.README).splitlines())
+    reset()
+    row = re.search(r"^\| 2026\*? .*$", read(du.README), re.M)[0]
+    talks = "\n## Talks\n\n| Year | Talks |\n| ---- | ----: |\n| 2026 | 3 |\n\n## Surveys and Perspectives\n"
+    for what, old, new in (("another table with years in it", "\n## Surveys and Perspectives\n", talks),
+                           ("a numbers table without its end mark", f"{row}\n", f"{row.replace(row.split('|')[2], ' 7 ', 1)}\n")):
+        text = read(du.README).replace(old, new)
+        assert text != read(du.README)
+        du.README.write_text(text if new == talks else text.replace(us.TABLE_END + "\n", ""), encoding="utf-8")
+        whole_run(du, [], known)
+        text = re.sub(r"Last updated: \S+", "Last updated: 2026-01-02.", read(du.README))
+        du.README.write_text(text, encoding="utf-8")
+        whole_run(du, [], known)
+        check(f"by hand: {what} does not move the 'Last updated' date every day", read(du.README) == text)
+        reset()
+
+    # --- a waiting paper moved to README on a day without news, but its note forgotten
+    du.QUEUE.write_text(f"{read(du.QUEUE).partition(chr(10) + '### ')[0].rstrip()}\n\n### Control and Navigation\n\n"
+                        "  - Queued again on 2026-11-30. Suggested: Control and Navigation. Why: ok (manual review)\n", encoding="utf-8")
+    typed_in(line)
+    check("queue: a note whose paper was moved goes, and an empty section with it", whole_run(du, [], known).queue.endswith(f"\n\n{du.EMPTY_QUEUE}\n"))
+    reset()
+
+    du.QUEUE.write_text(f"{read(du.QUEUE).partition(chr(10) + '### ')[0].rstrip()}\n\n* {line[2:]}\nAsk the lab.\n", encoding="utf-8")
+    check("queue: a paper typed above the first heading gets one", whole_run(du, [paper[a]], known).queue.endswith(
+        f"\n\n### Unsorted\n\n{line}\nAsk the lab.\n") and du.EMPTY_QUEUE not in read(du.QUEUE))
+    reset()
+
+    # --- a long look-back while Crossref is down: the daily run would not find those papers again
+    for days, said in ((60, True), (10, False)):
+        run = whole_run(du, [paper[a]], known, outage=("10.1109/q.0",), days=days)
+        check(f"run with days={days}: skipped papers {'need another such run' if said else 'come back by themselves'}",
+              run.logged == [] and (f"Run the workflow with days={days} once more" in run.report) == said)
+        reset()
 
     # --- a mistake that the bot cannot correct is reported, but does not hold up the updates
     wrong, earlier = "- [A Paper Typed by Hand](https://doi.org/10.1109/q.9), IEEE RA-L 2026.05.", du.ROOT / "before.md"
@@ -1264,9 +1491,11 @@ def by_hand_checks(du, us, check, reset):
     run = whole_run(du, [typed], {"10.1109/q.9": record(c)})
     done = du.insert({"candidates": [cand(**dict(typed, kind="new", decision="include", section="Control and Navigation"))]})
     check("by hand: the paper on a line that cannot be read is not new", not run.added and "changed nothing" not in run.report)
-    check("by hand: nor is it when a person judges it", not done["added"] and f"[{c}]" not in read(du.README))
-    du.README.write_text(read(du.README).replace(wrong, f"{wrong}\n* {wrong[2:].replace('Typed', 'Written')}"), encoding="utf-8")
-    check("check: a new mistake still stops the update, also in a line with a star", exit_code("--before", str(earlier)) == 1)
+    check("by hand: nor is it when a person judges it", done["added"] == done["queued"] == [] and f"[{c}]" not in read(du.README))
+    text = read(du.README)
+    for bullet in ("- ", "* ", " - ", "-", "• ", "1. ", ""):
+        du.README.write_text(text.replace(wrong, f"{wrong}\n{bullet}{wrong[2:].replace('Typed', 'Written')}"), encoding="utf-8")
+        check(f"check: a new mistake still stops the update, in a line that starts with '{bullet}['", exit_code("--before", str(earlier)) == 1)
     reset()
 
     # --- remarks in NEW_PAPERS.md stay with their papers
@@ -1284,18 +1513,29 @@ def by_hand_checks(du, us, check, reset):
         "\nIts code is promised for spring.\n" in body and f"{found[b]}\nNot sure.\n" in body and body.count(notes[b]) == body.count(notes[a]))
     check("queue: a paper typed with a star is a paper", {f"doi:{doi}" for doi in ("10.1109/q.0", "10.1109/q.1", "10.1109/q.2")}
           <= {k for e in du.list_entries(du.QUEUE) for k in e["ids"]})
+    text, log = read(du.QUEUE), [x for x in read(du.PROCESSED).splitlines() if "10.1109/q.1" not in x]  # as if typed by a person
+    du.PROCESSED.write_text("\n".join(log) + "\n", encoding="utf-8")
+    for bullet in ("* ", "-", "– ", "• ", "1. ", ""):
+        du.QUEUE.write_text(text.replace(found[b], bullet + found[b][2:]), encoding="utf-8")
+        check(f"queue: a paper typed with '{bullet}[' is not new", whole_run(du, [paper[b]], known).logged == [] and read(du.QUEUE) == text)
+    check("both scripts know the same bullets", (du.BULLET.pattern, du.ITEM.pattern) == (us.BULLET.pattern, us.ITEM.pattern))
     reset()
 
     # --- lines typed into the log
     text = read(du.PROCESSED)
     for typed in (f"2026-11-24 exclude 10.1109/Q.0 {a}", "2026-11-24  exclude  https://doi.org/10.1109/q.0", "exclude 10.1109/q.0", "10.1109/q.0",
-                  "2026-11-24\texclude\t10.1109/q.0", f"2026-11-24 exclude {a}", f"exclude {a}", a, "2026-11-24  exclude  10.1109/q.8,10.1109/q.0"):
+                  "2026-11-24\texclude\t10.1109/q.0", f"2026-11-24 exclude {a}", f"exclude {a}", a, "2026-11-24  exclude  10.1109/q.8,10.1109/q.0",
+                  line, f"2026-11-24  exclude  {line}", f"2026-11-24\t10.1109/q.0\t{a}"):
         du.PROCESSED.write_text(f"{text}{typed}\n", encoding="utf-8")
         check(f"log: '{typed[:62]}' blocks its paper, and no other", whole_run(du, [paper[a], paper[b]], known).added ==
               [f"- [{b}](https://doi.org/10.1109/q.1) - IEEE RA-L 2026.11."])
         reset()
     du.PROCESSED.write_text(f"{text}exclude https://arxiv.org/abs/2611.33003v2 {d}\n", encoding="utf-8")
     check("log: a link to arXiv counts", "arxiv:2611.33003" in du.load_processed()[0])
+    for link in ("https://doi.org/10.48550/arXiv.2611.33003", "10.48550/arXiv.2611.33003", "https://arxiv.org/html/2611.33003v1"):
+        check(f"log: and so does {link}", du.log_columns(f"exclude {link} {d}") == ({"arxiv:2611.33003"}, d))
+    check("log: a copied entry gives its title, and so does a line without a decision", all(
+        du.log_columns(typed) == ({"doi:10.1109/q.0"}, a) for typed in (line, f"2026-11-24\t10.1109/q.0\t{a}")))
     reset()
 
     # --- the methods file after an edit in Windows Notepad or PowerShell, and after a typo
@@ -1305,6 +1545,9 @@ def by_hand_checks(du, us, check, reset):
     check("methods: a byte order mark does not wipe the file", json.loads(read(methods_file)).items() > json.loads(tags).items())
     reset()
     methods_file.write_text(tags.replace(",", ";", 1), encoding="utf-8")
+    text = read(du.README)
+    whole_run(du, [], known)
+    check("methods: a file with a typo does not change the numbers on a day without news", read(du.README) == text)
     run = whole_run(du, [paper[a]], known)
     check("methods: a file with a typo is left alone and reported", read(methods_file) == tags.replace(",", ";", 1) and len(run.added) == 1
           and "methods.json cannot be read" in run.report and exit_code() == 1)

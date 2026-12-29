@@ -33,11 +33,15 @@ ASSETS = ROOT / "assets"
 METHODS_FILE = ASSETS / "methods.json"
 
 ENTRY = re.compile(r"^- \[[^\]]+\]\(\S+?\) - .+? (?P<year>\d{4})(?:\.(?P<month>\d{2}))?\.(?P<rest> .*)?$")
-BULLET = re.compile(r"^\s*(?:[*+-]\s+)?(?=\[)")  # "* [", "+ [" and " - [" look like "- [" on GitHub; "[" lacks its bullet
+BULLET = re.compile(r"^\s*(?:[-–—•]\s*|[*+]\s+|\d+[.)]\s+)?(?=\[)")  # "* [", "-[", "1. [" and "[" all mean "- ["
+# A line that is meant to be an entry, readable or not. An indented one is a remark, unless it is a link and then a year.
+ITEM = re.compile(r"(?:[-–—•*+]|\d+[.)]) |[-–—•]?\[|\s+(?:[-–—•*+]\s*|\d+[.)]\s+)?\[[^\]]+\]\(\S+?\)[ ,;:][^\[]*\d{4}")
+ARXIV_LINK = re.compile(r"https?://(?:www\.)?(?:(?:dx\.)?doi\.org/10\.48550/arXiv\.|arxiv\.org/(?:abs|pdf|html)/)"
+                        r"(\d{4}\.\d{4,5})(?:v\d+)?(?:\.pdf)?(?=[)\s])", re.I)
 QUEUE_NOTE = re.compile(r"\s+- (?:Found|Queued again on) \d{4}-\d\d-\d\d")  # the note under a paper in NEW_PAPERS.md
 STATS = re.compile(r"^> \d+ core papers \+ \d+ related papers, \d+ with open-source code(?: \(\d+%\))?\. "
                    r"Last updated: .*$")
-YEAR_ROW = re.compile(r"^\| (\d{4})\*? *\| *(\d+) *\| *(\d+) *\|")  # year, core, related in the numbers table
+YEAR_ROW = re.compile(r"^\| (\d{4})\*? *\|(.*)\|$")  # a year in the numbers table, and its counts
 TOC = re.compile(r"^(?P<head>- \[(?P<name>[^\]]+)\]\(#[^)]+\) )\(\d+\)$")
 # The "last checked" badge next to the title, in the flat shields.io style (shields.io is CC0). It is
 # drawn here and kept in assets/ because GitHub's image proxy often fails to fetch new images from
@@ -162,17 +166,19 @@ def tidy(lines):
     """Undo what easily goes wrong when a person adds an entry, in place. The entries of a section start with "- ",
     follow its description without blank lines or notes from NEW_PAPERS.md between them, and are sorted newest first.
     A conference paper has no month, so it goes below the others of its year. Entries with the same date keep their
-    order, and an entry that cannot be read keeps its place. Lines below an entry move with it."""
+    order, and an entry that cannot be read keeps its place. Lines below an entry move with it. Groups within a
+    section get "####" headings, and arXiv papers the link to their page, which is where the daily update looks."""
     def date(item):
         m = ENTRY.match(item[0])
         return int(m["year"]), int(m["month"] or 0)
 
-    heads = [i for i, line in enumerate(lines) if line.startswith(("## ", "#### "))]
+    lines[:] = [re.sub(r"^ {1,3}(?=#{2,4} )", "", line) for line in lines]  # " ## Heading" is a heading on GitHub too
+    heads = [i for i, line in enumerate(lines) if line.startswith(("## ", "### ", "#### "))]
     for start, end in reversed(list(zip(heads, heads[1:] + [len(lines)]))):
         intro, items, rest = [], [], []  # rest: the lines since the latest entry
         for line in lines[start + 1:end]:
-            entry = BULLET.sub("- ", line)
-            if ENTRY.match(entry) or re.match(r"[*+-] ", line):
+            entry = ARXIV_LINK.sub(r"https://arxiv.org/abs/\1", BULLET.sub("- ", line))
+            if ENTRY.match(entry) or ITEM.match(line):
                 (items[-1] if items else intro).extend(x for x in rest if x.strip())
                 rest = []
                 items.append([entry if ENTRY.match(entry) else line])
@@ -184,6 +190,8 @@ def tidy(lines):
                 rest.append(line)
         readable = [item for item in items if ENTRY.match(item[0])]
         if readable:
+            if lines[start].startswith("### "):
+                lines[start] = "#" + lines[start]
             newest = iter(sorted(readable, key=date, reverse=True))
             while rest and not rest[0].strip():
                 del rest[0]
@@ -192,16 +200,29 @@ def tidy(lines):
                                     + [""] + rest)
 
 
+def table_span(lines):
+    """(start, end) of the numbers table, between its two marks. (0, 0) if one of them is missing."""
+    s, e = (lines.index(mark) if mark in lines else -1 for mark in (TABLE_START, TABLE_END))
+    return (s + 1, e) if 0 <= s < e else (0, 0)
+
+
 def numbers_fit(lines):
-    """Do the counts under the title, in Contents and in the numbers table match the entries? They do not after
-    someone added, removed or replaced an entry without running this script."""
-    core, rel, _, n_code = parse(lines)
+    """Do the counts under the title, in Contents and in the numbers table match the entries and their learning
+    methods? They do not after someone edited README.md or methods.json without running this script."""
+    recorded = load_methods()
+    core, rel, by_method, n_code = parse(lines, recorded)
     counts = section_counts(lines)
+    s, e = table_span(lines)
+
+    def row_fits(year, numbers):
+        now = [core[year], rel[year]] + [by_method[year][k] for k in STACK] * (recorded is not None)
+        return [str(n) for n in now] == [n.strip() for n in numbers.split("|")][:len(now)]
+
     total = f"> {sum(core.values())} core papers + {sum(rel.values())} related papers, {n_code} with "
     return (all(line.startswith(total) for line in lines if STATS.match(line))
             and all(line.endswith(f"({counts[m['name']]})") for line, m in ((x, TOC.match(x)) for x in lines)
                     if m and m["name"] in counts)
-            and all((core[int(m[1])], rel[int(m[1])]) == (int(m[2]), int(m[3])) for m in map(YEAR_ROW.match, lines) if m))
+            and all(row_fits(int(m[1]), m[2]) for m in map(YEAR_ROW.match, lines[s:e]) if m))
 
 
 def section_counts(lines):
@@ -385,9 +406,9 @@ def main():
         return f"{m['head']}({counts[m['name']]})" if m and m["name"] in counts else line
 
     out = [refresh(line) for line in lines]
-    if TABLE_START in out and TABLE_END in out and out.index(TABLE_START) < out.index(TABLE_END):
-        s, e = out.index(TABLE_START), out.index(TABLE_END)
-        out[s + 1:e] = stats_table(core, rel, by_method, years, note)
+    s, e = table_span(out)
+    if e:
+        out[s:e] = stats_table(core, rel, by_method, years, note)
     README.write_text("\n".join(out) + "\n", encoding="utf-8", newline="\n")
     print(stats)
 
