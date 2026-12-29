@@ -146,14 +146,19 @@ WEAK_TITLE = rx(r"artificial intelligence|\bai\b|intelligen\w*|autonomous|\bsmar
 # word-bounded so "autoencoder", "encoder-decoder" and "cargo-bearing" do not count
 ELECTRIC_MOTOR = rx(r"\brotors?\b|\bstators?\b|(?<![\w-])bearings?\b|\bunbalance|\bbrushless\b|\bwindings?\b"
                     r"|\b(?:rotary|optical|magnetic|incremental) encoders?\b|\b(?:ultrasonic|piezoelectric) motors?\b")
-# notices, not papers: "Correction to: ...", "Author Correction: ...", "Notice of Removal: ...", "Front Cover: ..."
-SKIP_TITLE = rx(r"^\s*(?:(?:(?:author|publisher)(?:['’]?s)? )?(?:correction|corrigendum|erratum|addendum)"
+# notices, not papers: "Correction to: ...", "Author Correction: ...", "Notice of Removal: ...", "Front Cover: ...",
+# "Corrections to “...”", "Supporting Information for "..."", "Guest Editorial ...", "Reply to “...”"
+SKIP_TITLE = rx(r"^\s*(?:guest editorial\b|(?:comments? on|repl(?:y|ies) to|response to) [\"'“‘]|(?:"
+                r"(?:(?:author|publisher)(?:['’]?s)? )?(?:corrections?|corrigend(?:um|a)|errat(?:um|a)|addend(?:um|a))"
                 r"|retraction(?: note| notice)?|retracted(?: article)?|publisher['’]?s note"
                 r"|notice of (?:removal|retraction|withdrawal|violation[^:]*)"
                 r"|expression of concern|withdrawn|withdrawal|editorial|(?:front|back|inside (?:front|back)) cover"
-                r"|cover (?:image|picture|feature)|frontispiece|table of contents)\b\s*(?:[:.,\-–—]|to\b|for\b|on\b|$)")
-# Wiley covers repeat the paper's title and add the issue: "... Microrobots (Adv. Mater. 20/2026)"
-COVER_TITLE = re.compile(r"\([A-Z][\w .&-]* \d{1,3}/(?:19|20)\d{2}\)\s*$")
+                r"|cover (?:image|picture|feature)|frontispiece|table of contents|(?:supporting|supplementary) information)"
+                r"\b\s*(?:[:.,\-–—]|to\b|for\b|on\b|$))")
+# Wiley covers repeat the paper's title. Most add the issue, "... Microrobots (Adv. Mater. 20/2026)" or "(2/2023)". The
+# others show it only in the DOI: 10.1002/aisy.202270049, with 70 after the year.
+COVER_TITLE = re.compile(r"\((?:[A-Z][\w .&-]* )?\d{1,3}/(?:19|20)\d{2}\)\s*$")
+COVER_DOI = re.compile(r"10\.1002/[a-z]+\.20\d\d70\d{3}", re.I)
 SENTENCE_END = re.compile(r"(?<=[.!?;])\s+")
 # (start of a README section name, pattern, look at the title only)
 SECTION_RULES = (
@@ -248,9 +253,12 @@ NAME_YEAR = re.compile(rf",\s*(?!{MONTH}\b)([A-Z][\w&/+'’-]*(?: [\w&/+'’-]+)
 ACRONYM = r"(?!(?:IEEE|ACM|ASME|IFAC|IFIP|SPIE)\b)(?=[\w&/+-]*[A-Z][\w&/+-]*[A-Z])[A-Za-z0-9][\w&/+-]{0,13}?\w"
 ACRONYM_YEAR = re.compile(rf"(?<![\w-])({ACRONYM})(?: (?:and|&) ({ACRONYM}))?[ '’-]?((?:19|20)\d{{2}})(?!\d)")
 LEADING_NAME = re.compile(r"^([A-Z][\w&/' -]{1,40}?) (?:19|20)\d{2}\s*[-–—:]")  # "IECON 2025 – 51st Annual ..."
+# books that say no more than the short name: "RAAD 2025", "Automation 2024: Advances in Automation, Robotics and
+# Measurement Techniques", "Selected Articles from ICISN 2022, Vietnam"
+SHORT_NAME = re.compile(r"^(?:Selected (?:Articles|Papers) from (?:the )?)?([A-Z][\w&/+-]+) ((?:19|20)\d{2})(?=$|[:,])")
 PREPRINT_SERVERS = {"10.1101": "bioRxiv", "10.64898": "bioRxiv", "10.26434": "ChemRxiv", "10.36227": "TechRxiv",
                     "10.21203": "Research Square", "10.2139": "SSRN", "10.20944": "Preprints.org",
-                    "10.31219": "OSF Preprints", "10.22541": "Authorea"}
+                    "10.31219": "OSF Preprints", "10.22541": "Authorea", "10.31224": "engrXiv", "10.32388": "Qeios"}
 # DOIs for data, software, talks and other records that are not papers
 NOT_PAPERS = {"10.5281": "Zenodo record", "10.6084": "figshare record", "10.17632": "Mendeley Data record",
               "10.13140": "ResearchGate record", "10.5061": "Dryad record", "10.17605": "OSF record",
@@ -270,6 +278,7 @@ CROSSREF_TYPES = {"journal-article": "journal", "proceedings-article": "conferen
 # The URL part is "\S+?" so DOIs with parentheses, such as 10.1016/S0140-6736(20)30183-5, still parse.
 ENTRY_RE = re.compile(r"^- \[(?P<title>[^\]]+)\]\((?P<url>\S+?)\) - (?P<label>.+? \d{4}(?:\.\d{2})?)\."
                       r"(?P<rest>(?: .*)?)$")
+BULLET = re.compile(r"^\s*(?:[*+-]\s+)?(?=\[)")  # "* [", "+ [" and " - [" look like "- [" on GitHub; "[" lacks its bullet
 LINK_RE = re.compile(r"\[(?P<kind>[^\]]+)\]\((?P<url>[^)\s]+)\)")  # the extra links after the label
 DOI_RE = re.compile(r"doi\.org/(10\.\d{4,9}/\S+?)(?=\)(?:[,\s]|$)|[\s\]]|$)", re.I)
 ARXIV_RE = re.compile(r"arxiv\.org/(?:abs|pdf)/(\d{4}\.\d{4,5})", re.I)
@@ -284,15 +293,16 @@ TAG = re.compile(r"</?[A-Za-z][\w:.-]*(?:\s[^<>]*)?/?>")  # tag-like only, so "x
 
 def clean_text(t):
     # Crossref spreads markup over several lines: "<i>H</i>\n   -Shaped" is "H-Shaped", and the letters of a formula
-    # are one word. A non-breaking space inside a formula is a real space, so it stays.
-    t = re.sub(r"(</[\w:]+>)\s+(?=-\w|[:;,.])", r"\1", html.unescape(t or ""))
+    # are one word. A non-breaking space inside a formula is a real space, so it stays. Wiley writes U+2010 for "-".
+    t = html.unescape(t or "").replace("\u2010", "-").replace("\u2011", "-")
+    t = re.sub(r"(</[\w:]+>)\s+(?=-\w|[:;,.])", r"\1", t)
     t = MATH.sub(lambda m: TAG.sub("", re.sub(r"(?<=>)[ \t\r\n]+|[ \t\r\n]+(?=<)", "", m.group(0))), t)
     return " ".join(TAG.sub(" ", INLINE_TAG.sub("", t)).split())
 
 
-def is_notice(title):
+def is_notice(title, doi=""):
     """Corrections, retractions, editorials and covers are not papers."""
-    return bool(SKIP_TITLE.search(title) or COVER_TITLE.search(title))
+    return bool(SKIP_TITLE.search(title) or COVER_TITLE.search(title) or COVER_DOI.fullmatch(doi))
 
 
 def clean_abstract(t):
@@ -305,7 +315,7 @@ def unbracket(t):
 
 
 def clean_title(t):
-    t = clean_text(t).replace("‐", "-").replace("‑", "-").replace("�", "-")
+    t = clean_text(t).replace("�", "-")
     t = t.replace("[Formula: see text]", "").replace(r"$\mu$", "μ")
     t = re.sub(r"\$+\{?\\boldsymbol\{([^}]*)\}\}?\$+", r"\1", t)
     t = re.sub(r"\$([^$]{1,8})\$", r"\1", t)
@@ -361,8 +371,8 @@ def same_words(a, b):
         return False
     a, b = ([w for w in plain_words(t) if w not in SMALL_WORDS] for t in (a, b))
     for op, i, j, k, m in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
-        x, y = "".join(a[i:j]), "".join(b[k:m])  # joined, so "micro robot" is "microrobot"
-        if op != "equal" and (x[:1] != y[:1] or title_ratio(x, y) < 0.8):
+        x, y = "".join(a[i:j]), "".join(b[k:m])  # joined, so "micro robot" is "microrobot", but not "microrobot system"
+        if op != "equal" and (x[:1] != y[:1] or title_ratio(x, y) < (0.8 if j - i == m - k else 0.9)):
             return False
     return True
 
@@ -488,7 +498,10 @@ def http(url, data=None, headers=None, gap=1.0, tries=4, timeout=60):
                 retry = e.headers.get("Retry-After", "")
                 time.sleep(min(float(retry) if retry.isdigit() else 5 * 2 ** attempt, 60))
                 continue
-            body = e.read()[:200].decode("utf-8", "replace").replace("\n", " ")
+            try:
+                body = e.read(200).decode("utf-8", "replace").replace("\n", " ")
+            except (OSError, HTTPException):
+                body = "(no message)"
             raise RuntimeError(f"HTTP {e.code} from {host}: {body}") from None
         except (OSError, HTTPException) as e:  # URLError, timeouts, resets, TLS errors, truncated reads
             _last_call[host] = time.time()
@@ -685,7 +698,8 @@ CROSSREF_QUERIES = ("microrobot learning", "microrobot reinforcement learning", 
 def crossref_date(item):
     """First online date, never later than today. Crossref's published-online when it has one; otherwise
     the earliest of created (DOI registration, which is when IEEE early-access and Elsevier in-press
-    papers go online), published-print, issued and posted."""
+    papers go online), published-print, issued and posted. Some journals register an old issue years later and
+    give only its year; then only the year is known."""
     def parts(key):
         return [x for x in ((item.get(key) or {}).get("date-parts") or [[]])[0] if x]
 
@@ -696,6 +710,8 @@ def crossref_date(item):
         best = online
     elif full:
         best = min(full)
+        if parts("issued") and parts("issued")[0] < best[0]:
+            best = parts("issued")
     else:
         best = parts("issued") or parts("posted") or created
     if best > today and created:
@@ -745,6 +761,9 @@ def fetch_crossref(days):
     return list(found.values())
 
 
+RENAMED = 0.75  # a preprint and its published version, when the title was rewritten, are at least this much alike
+
+
 def published_versions():
     """Journal and conference versions of the preprints in README, looked up by title. The searches above reach
     back only so far and need words from their own queries, so they miss some published versions for good."""
@@ -752,7 +771,23 @@ def published_versions():
                     "filter": "type:journal-article,type:proceedings-article,type:book-chapter"})
                for e in list_entries(README) if preprint_entry(e)]
     return [r for e, papers in crossref_searches("look-ups of listed preprints", queries) for r in papers
-            if title_ratio(norm_title(r["title"]), e["title"]) >= 0.92]
+            if title_ratio(norm_title(r["title"]), e["title"]) >= RENAMED]
+
+
+def published_since():
+    """Recent Physical Review entries that have come out since. The publisher registers a paper on the day it accepts
+    it, and gives the date of publication and the final title only when the paper comes out, some weeks later."""
+    since, out = TODAY - dt.timedelta(days=120), []
+    for e in list_entries(README):
+        doi = DOI_RE.search(e["url"])
+        if doi and doi[1].startswith("10.1103/") and date_key(e["line"]) >= (since.year, since.month):
+            label = ENTRY_RE.match(e["line"])["label"]
+            c, notes = rec("Crossref", e["title"], doi=doi[1]), len(NOTES)
+            found = not safe_enrich(c) and c["venue_type"] == "journal" and label_and_url(c)[0]
+            del NOTES[notes:]  # a failed look-up is no news here: the next run asks again
+            if found and found.split()[-1] != label.split()[-1]:
+                out.append(dict(c, upgrade_of=e["line"], kind="upgrade"))
+    return out
 
 
 PUBMED_TERM = ('(microrobot*[tiab] OR microswarm*[tiab] OR nanorobot*[tiab] OR microswimmer*[tiab] OR micromotor*[tiab]'
@@ -859,10 +894,17 @@ def doi_rank(doi):
     return 0 if not doi else 1 if prefix in NOT_PAPERS else 2 if prefix in PREPRINT_SERVERS else 3
 
 
+def rank(r):
+    """doi_rank of a record. Some publishers, such as eLife, give their preprints DOIs with their own prefix. But the
+    DOI in an arXiv record is that of the published paper."""
+    own_preprint = r["venue_type"] == "preprint" and not r["arxiv"]
+    return min(doi_rank(r["doi"]), 2) if own_preprint else doi_rank(r["doi"])
+
+
 def compatible(a, b):
     """False when two records clearly belong to different papers (different DOIs or arXiv IDs)."""
     da, db = a["doi"].lower(), b["doi"].lower()
-    if da and db and da != db and doi_rank(da) == doi_rank(db) != 2:
+    if da and db and da != db and rank(a) == rank(b) != 2:
         return False
     return not (a["arxiv"] and b["arxiv"] and a["arxiv"] != b["arxiv"])
 
@@ -877,14 +919,16 @@ def different_papers(a, b):
 
 
 def combine(a, b):
-    if doi_rank(b["doi"]) > doi_rank(a["doi"]):
+    # one title under two publisher DOIs: the later one is a journal cover, or the paper printed again
+    first = rank(a) == rank(b) == 3 and a["doi"].lower() != b["doi"].lower() and "" < b["date"] < a["date"]
+    if first or rank(b) > rank(a):
         a["doi"] = b["doi"]  # the journal DOI beats a preprint server's, and both beat a Zenodo or figshare copy
     for k in ("arxiv", "pmid", "code", "website", "event"):
         a[k] = a[k] or b[k]
     if len(b["abstract"]) > len(a["abstract"]):
         a["abstract"] = b["abstract"]
-    rank = {"journal": 2, "conference": 2, "preprint": 1, "": 0}
-    if b["venue"] and rank[b["venue_type"]] > rank[a["venue_type"]]:
+    kinds = {"journal": 2, "conference": 2, "preprint": 1, "": 0}
+    if b["venue"] and (first or kinds[b["venue_type"]] > kinds[a["venue_type"]]):
         a.update(venue=b["venue"], venue_type=b["venue_type"], date=b["date"] or a["date"], title=b["title"] or a["title"])
     if "Crossref" in b["sources"] and b["title"]:
         a["title"] = b["title"]  # the title README will show, so it is the one to compare with the list
@@ -915,7 +959,7 @@ def merge(records):
     the IDs and the numbering do not contradict it (so "Part I" and "Part II" stay apart)."""
     out, titles, index = [], [], {}
     for r in records:
-        if not r["title"]:
+        if not r["title"] or is_notice(r["title"], r["doi"]):  # before any title match: a cover has its paper's title
             continue
         nt = norm_title(r["title"])
         separate_claim(r, index)
@@ -926,16 +970,35 @@ def merge(records):
                 if same_words(titles[i], nt):
                     hit = out[i]
                 else:
-                    r["apart"] = f"nearly the same title as \"{out[i]['title']}\", so add it only if it is another paper"
+                    r["apart"] = f"nearly the same title as \"{out[i]['title']}\"{ONE_PAPER}"
         if hit is None:
             out.append(r)
             titles.append(nt)
             hit = r
         else:
+            name = hit["title"]
             combine(hit, r)
+            for other in [index[k] for k in sorted(id_keys(r)) if k in index]:
+                # r carries the arXiv ID of one record and the DOI of another, so they are one paper
+                i = next((i for i, x in enumerate(out) if x is other and x is not hit), None)
+                if i is None or not compatible(hit, other):
+                    continue
+                del out[i], titles[i]
+                for x in (hit, other):
+                    x.pop("apart", None)
+                if hit["arxiv"] and not same_title(name, other["title"]):
+                    hit["apart"] = (f"{r['sources'][0]} says that it is arXiv {hit['arxiv']}, \"{name}\"; "
+                                    f"if those are two papers, remove the arXiv link")
+                combine(hit, other)
+                index.update({k: hit for k, x in index.items() if x is other})
         for k in id_keys(hit) | {"title:" + nt}:
             index.setdefault(k, hit)
     return out
+
+
+def line_ids(line):
+    """The DOIs and arXiv IDs on a line, as the keys used everywhere."""
+    return {"doi:" + d.lower().rstrip(".") for d in DOI_RE.findall(line)} | {"arxiv:" + a for a in ARXIV_RE.findall(line)}
 
 
 def list_entries(path):
@@ -943,17 +1006,22 @@ def list_entries(path):
         return []
     out = []
     for line in path.read_text(encoding="utf-8").splitlines():
+        line = BULLET.sub("- ", line)
         m = ENTRY_RE.match(line)
         if m:
-            ids = ({"doi:" + d.lower().rstrip(".") for d in DOI_RE.findall(line)}
-                   | {"arxiv:" + a for a in ARXIV_RE.findall(line)})
-            out.append({"line": line, "url": m["url"], "ids": ids, "title": norm_title(m["title"])})
+            out.append({"line": line, "url": m["url"], "ids": line_ids(line), "title": norm_title(m["title"])})
     return out
+
+
+def unreadable_ids():
+    """The papers on README lines that were typed by hand and cannot be read. They are not new either."""
+    lines = (BULLET.sub("- ", x) for x in README.read_text(encoding="utf-8").splitlines())
+    return {k for x in lines if x.startswith("- [") and not ENTRY_RE.match(x) for k in line_ids(x)}
 
 
 def normalise_id(token):
     """'doi:..', 'arxiv:..', 'pmid:..', a bare DOI or a bare arXiv ID -> the key used everywhere, or ''."""
-    low = norm_doi(token.strip().rstrip(".,")).lower()
+    low = re.sub(r"^https?://arxiv\.org/(?:abs|pdf)/", "", norm_doi(token.strip().rstrip(".,")).lower())
     kind, sep, value = low.partition(":")
     if sep and kind in ("doi", "claimed-doi", "arxiv", "pmid"):
         value = norm_doi(value) if kind.endswith("doi") else re.sub(r"v\d+$", "", value)
@@ -965,30 +1033,36 @@ def normalise_id(token):
     return ""
 
 
+def log_columns(line):
+    """(IDs, title) of a line in the log. The bot writes tab-separated lines: date, decision, IDs, title. In a line
+    typed by hand the IDs may be bare or links, with any spacing, and the title is what follows them."""
+    cols = line.split("\t")
+    if len(cols) < 3:
+        words = re.sub(r"^\s*(?:\d{4}-\d\d-\d\d\s+)?(?:(?:include|maybe|upgrade|exclude)\s+)?", "", line).split()
+        at = [i for i, w in enumerate(words) if any(map(normalise_id, re.split("[;,]", w)))]
+        start, end = (at[0], at[-1] + 1) if at else (0, 0)
+        cols = ["", "", " ".join(words[start:end]), " ".join(words[end:])]
+    return {k for k in map(normalise_id, re.split(r"[;,\s]+", cols[2])) if k}, cols[3].strip() if len(cols) > 3 else ""
+
+
 def load_processed():
-    """IDs already judged, and [(normalised title, its IDs)]. The bot writes tab-separated lines (date, decision,
-    ids, title); lines typed by hand may use spaces instead of tabs, uppercase DOIs, or bare DOIs and arXiv IDs.
+    """IDs already judged, and [(normalised title, its IDs)].
     A Zenodo, figshare or other repository copy blocks only itself: the paper of the same title is still new."""
     ids, titles = set(), []
     if PROCESSED.exists():
         for line in PROCESSED.read_text(encoding="utf-8").splitlines():
             if not line.strip() or line.startswith("#"):
                 continue
-            cols = re.split(r"\t|\s{2,}", line.strip())
-            if len(cols) < 3:
-                cols = line.split()
-                cols = cols[:3] + [" ".join(cols[3:])] if len(cols) > 3 else cols
-            keys = {k for k in (normalise_id(t) for t in re.split(r"[;\s]+", cols[2])) if k} if len(cols) > 2 else set()
+            keys, title = log_columns(line)
             ids |= keys
-            copy_only = keys and all(k.startswith("doi:") and doi_rank(k[4:]) == 1 for k in keys)
-            if len(cols) > 3 and cols[3].strip() and not copy_only:
-                titles.append((norm_title(cols[3]), keys))
+            if title and not (keys and all(k.startswith("doi:") and doi_rank(k[4:]) == 1 for k in keys)):
+                titles.append((norm_title(title), keys))
     return ids, titles
 
 
 def preprint_entry(hit):
     """Is a listed entry a preprint: an arXiv page or a preprint-server DOI such as bioRxiv?"""
-    if ARXIV_RE.search(hit["url"]):
+    if ARXIV_RE.search(hit["url"]) or re.search(r"\) - Preprint \d{4}", hit["line"]):
         return True
     m = DOI_RE.search(hit["url"])
     return bool(m and is_preprint_doi(m.group(1).lower()))
@@ -996,20 +1070,26 @@ def preprint_entry(hit):
 
 def upgrade_target(c, hit, seen_ids):
     """True when c could be the journal or conference version of the listed preprint `hit`."""
-    doi = c["doi"].lower()
-    return bool(preprint_entry(hit) and doi and "doi:" + doi not in hit["ids"]
-                and "doi:" + doi not in seen_ids and not is_preprint_doi(doi)
-                and doi.split("/")[0] not in NOT_PAPERS)
+    doi = "doi:" + c["doi"].lower()
+    return bool(preprint_entry(hit) and rank(c) == 3 and doi not in hit["ids"] and doi not in seen_ids)
 
 
 def title_ratio(a, b):
     return difflib.SequenceMatcher(None, a, b).ratio()
 
 
-# Why a possible published version of a listed preprint waits in the queue. {label} is the label of the listed entry.
-VERSION = "may be the published version of the listed {label} entry; if so, replace that line"
-CLAIM = ("its DOI is linked to the listed {label} entry, but the titles differ: a new title, or a wrong DOI. "
-         "If it is the published version, replace that line")
+# Why a possible published version of a listed preprint waits in the queue. {listed} is the title and label of that
+# preprint. The waiting line already has the preprint's links, so that it can take its place as it is.
+REPLACE = "If it is the published version, replace that line with this one; if not, remove the links after its date"
+VERSION = "may be the published version of the listed {listed}. " + REPLACE
+CLAIM = "its DOI is linked to the listed {listed}, but the titles differ: a new title, or a wrong DOI. " + REPLACE
+ONE_PAPER = "; if they are one paper, keep only the published version"  # after "nearly the same title as ..."
+
+
+def name_of(line):
+    """An entry as the notes in NEW_PAPERS.md mention it: "Title" (Venue YYYY.MM)."""
+    m = ENTRY_RE.match(line)
+    return f"\"{m['title']}\" ({m['label']})"
 
 
 def split_known(cands, broad=False):
@@ -1018,8 +1098,7 @@ def split_known(cands, broad=False):
     listed = list_entries(README)
     queued = list_entries(QUEUE)
     seen_ids, judged = load_processed()
-    seen_ids |= {k for e in queued for k in e["ids"]}
-    judged = judged + [(e["title"], e["ids"]) for e in queued]
+    seen_ids |= {k for e in queued for k in e["ids"]} | unreadable_ids()
     preprints = [e for e in listed if preprint_entry(e)]
     by_id = {k: e for e in listed for k in e["ids"]}
     fresh, upgrades, possible = [], [], []
@@ -1033,8 +1112,6 @@ def split_known(cands, broad=False):
         return any({"claimed-doi:" + c["doi"].lower(), "arxiv:" + arxiv} <= known for _, known in judged)
 
     for c in cands:
-        if is_notice(c["title"]):  # before any title match: "Correction to: ..." is not the published version
-            continue
         if c["arxiv"] and asked(c, c["arxiv"]):
             continue
         claimed_by = c.get("claimed_by", "")
@@ -1077,15 +1154,21 @@ def split_known(cands, broad=False):
             continue
         # A near-identical title is the same paper, unless the IDs or the numbering ("Part II") say otherwise. When a
         # word was added or swapped, it may be another paper, so the judge sees it and a person has the last word.
-        known = [(e["title"], e["ids"], e["line"]) for e in listed] + [(title, keys, "") for title, keys in judged]
+        known = ([(e["title"], e["ids"], e["line"]) for e in listed + queued]
+                 + [(title, keys, "") for title, keys in judged])
         near = [known[i] for i, _ in similar_titles(nt, [title for title, _, _ in known])]
         near = [x for x in near if x[0] == nt or (numbering(x[0]) == numbering(nt) and not different_papers(ids, x[1]))]
         if any(same_words(nt, title) for title, _, _ in near):
             continue
-        twin = next((ENTRY_RE.match(line) for _, _, line in near if line), None)
+        twin = next((line for _, _, line in near if line), None)
         if twin:
-            c["apart"] = (f"nearly the same title as the listed \"{twin['title']}\" ({twin['label']}), "
-                          f"so add it only if it is another paper")
+            where = "listed" if any(e["line"] == twin for e in listed) else "waiting"
+            c["apart"] = f"nearly the same title as the {where} {name_of(twin)}{ONE_PAPER}"
+        else:  # a preprint may get a rather different title on publication
+            i, _ = best_title_match(nt, [e["title"] for e in preprints], RENAMED)
+            hit = preprints[i] if i is not None else None
+            if hit and upgrade_target(c, hit, seen_ids) and not different_papers(ids, hit["ids"]):
+                c.update(maybe_upgrade_of=hit["line"], apart=VERSION.replace("{listed}", name_of(hit["line"])))
         fresh.append(c)
     return fresh, upgrades, possible
 
@@ -1093,8 +1176,6 @@ def split_known(cands, broad=False):
 def passes_gate(c, broad=False):
     """Keyword filter: a small robot (or magnetic system, or magnetic continuum robot) plus learning."""
     title, abstract = c["title"], c["abstract"]
-    if is_notice(title):
-        return False
     text = f"{title}. {abstract}"
     small = [m.group(0) for m in SMALL.finditer(text)]
     if small and all(re.fullmatch(r"micro[- ]?motors?", s, re.I) for s in small) and ELECTRIC_MOTOR.search(text):
@@ -1156,7 +1237,7 @@ def meeting_name(book):
     title = clean_venue((book.get("title") or [""])[0])
     texts = [clean_venue(t) for t in book.get("subtitle") or []] + [title]
     if not any(MEETING.search(t) for t in texts):
-        return ""
+        return next((f"{m[1]} {m[2]}" for m in map(SHORT_NAME.search, texts) if m), "")
     for t in texts:
         m = NAME_YEAR.search(t)
         if m:
@@ -1204,9 +1285,9 @@ def enrich(c):
         # the book names its meeting best; series such as "IFMBE Proceedings" are not meetings
         conf = meeting_name(book) or next((t for t in containers if MEETING.search(t)), "")
         venue, vtype = (conf, "conference") if conf else ((containers[-1] if containers else ""), "journal")
-    if kind == "posted-content":
+    if kind == "posted-content":  # bioRxiv and medRxiv share their DOI prefixes
         institution = clean_venue(((msg.get("institution") or [{}])[0] or {}).get("name", ""))
-        venue = institution or PREPRINT_SERVERS.get(c["doi"].split("/")[0], "") or venue or "Preprint"
+        venue = institution if institution == "medRxiv" else PREPRINT_SERVERS.get(c["doi"].split("/")[0], "Preprint")
     event = msg.get("event") or {}
     started = str(((event.get("start") or {}).get("date-parts") or [[""]])[0][0] or "")
     c.update(doi=msg.get("DOI") or c["doi"], venue=venue or c["venue"], venue_type=vtype,
@@ -1229,8 +1310,8 @@ def safe_enrich(c):
 
 
 def use_arxiv(c):
-    """List the arXiv version: the DOI is unregistered, a repository copy, or belongs to another paper."""
-    first = c["date"] if c["venue_type"] == "preprint" and c["date"] else f"20{c['arxiv'][:2]}-{c['arxiv'][2:4]}"
+    """List the arXiv version: there is no DOI, or it is unregistered, a repository copy, or another paper's."""
+    first = c["date"] if c["venue_type"] == "preprint" and "-" in c["date"] else f"20{c['arxiv'][:2]}-{c['arxiv'][2:4]}"
     c.update(doi="", venue="arXiv", venue_type="preprint", event="", date=first)
 
 
@@ -1239,10 +1320,10 @@ def check_new(c):
     if not c["doi"] and not c["arxiv"]:
         c["retry"] = True  # not logged, so its DOI version still counts later
         return "no DOI or arXiv ID yet"
-    if doi_rank(c["doi"]) == 1:  # a copy on Zenodo, figshare and the like
+    if doi_rank(c["doi"]) < 2:  # none, or that of a copy on Zenodo, figshare and the like
         if not c["arxiv"]:
             return NOT_PAPERS[c["doi"].split("/")[0]]
-        use_arxiv(c)
+        use_arxiv(c)  # an index may file the paper under a journal, or know only its year
     found = dict(c)
     reason = safe_enrich(c)
     if c.get("retry"):
@@ -1297,6 +1378,8 @@ def fetch(days, broad=False):
                 possible += maybe
                 continue
             reason = "" if still_new else "already known, or off topic, under the title Crossref gives"
+        if c["venue_type"] == "preprint" and c.pop("maybe_upgrade_of", ""):
+            del c["apart"]  # not a published version after all, says Crossref
         c.update(kind="drop" if reason else "new", drop_reason=reason)
         new.append(c)
     for c in upgrades:
@@ -1311,8 +1394,10 @@ def fetch(days, broad=False):
         reason = safe_enrich(c) or c.get("doi_error", "")
         if c.get("doi_error"):
             c["retry"] = True  # not logged, so a later run looks again
+        elif c["venue_type"] == "preprint":
+            reason = reason or "another preprint of a listed paper"
         c.update(kind="drop" if reason else "possible", drop_reason=reason)
-    candidates = new + checked + possible
+    candidates = new + checked + possible + published_since()
     for c in candidates:
         for k in ("code", "website"):
             if c["kind"] != "drop" and c[k] and not link_ok(c[k]):
@@ -1491,7 +1576,7 @@ def llm_judge(llm, batch, sections, guide):
 
 def judge(data, llm=None):
     begin("judge")
-    lines = README.read_text(encoding="utf-8").splitlines()
+    lines = readme_lines()
     sections = readme_structure(lines)
     new = []
     for c in data["candidates"]:
@@ -1502,22 +1587,30 @@ def judge(data, llm=None):
         elif c.get("kind") == "possible":
             idx = lines.index(c["maybe_upgrade_of"]) if c.get("maybe_upgrade_of") in lines else None
             section, subgroup = section_of(lines, idx) if idx is not None else ("", "")
-            listed = ENTRY_RE.match(lines[idx])["label"] if idx is not None else "an entry"
+            listed = name_of(lines[idx]) if idx is not None else "preprint"
             c.update(decision="maybe", section=section or "", subgroup=subgroup, judge="rules",
-                     reason=c.get("why", VERSION).replace("{label}", listed))
+                     reason=c.get("why", VERSION).replace("{listed}", listed))
         else:
             c.update(keyword_judgement(c, sections))
             new.append(c)
     if llm and new:
         guide = GUIDE.read_text(encoding="utf-8") if GUIDE.exists() else ""
         # One paper per request: a hostile abstract can then only affect its own verdict.
+        unusable = 0
         for c in new:
             try:
                 llm_judge(llm, [c], sections, guide)
-            except Exception as e:  # stop at the first failure, or when the time is up
-                note(f"The language model failed ({str(e)[:160]}), so it was not asked again this run "
-                     f"and the remaining papers were queued.")
-                break
+                unusable = 0
+            except Exception as e:
+                # a reply that is not JSON, or a paper the model refuses, costs that paper; a model that does not
+                # answer, or three such replies in a row, or the end of the time, stops the judging
+                unusable += 1
+                if unusable == 3 or isinstance(e, RuntimeError) and not re.match(r"HTTP 4(?:00|13|22)\b", str(e)):
+                    note(f"The language model failed ({str(e)[:160]}), so it was not asked again this run "
+                         f"and the remaining papers were queued.")
+                    break
+                note(f"The language model gave no usable answer for \"{c['title'][:80]}\" ({str(e)[:80]}), "
+                     f"so it was queued.")
         for c in new:  # a paper goes straight into README only if the strict keyword filter agrees
             if c["decision"] == "include" and not passes_gate(c, broad=False):
                 c.update(decision="maybe", reason=f"{c['reason']} (loose keyword match only, so kept for review)")
@@ -1533,9 +1626,10 @@ def judge(data, llm=None):
 
 QUEUE_HEADER = """# New Papers Awaiting Review
 
-Candidates that the [daily update](.github/workflows/daily-update.yml) found but did not add to the list by itself. When a language model judges the papers, only the ones it is unsure about wait here. With keyword rules alone, every candidate waits here.
+Candidates that the [daily update](.github/workflows/daily-update.yml) found but did not add to the list by itself. The note under each one says why. Usually the language model was unsure about it, or its title is close to that of another paper. When no language model is available, every candidate waits here.
 
-- **To accept a paper,** move its entry line (the one starting with `- [`) into the suggested section of [README.md](README.md), delete the indented note under it, then run `python scripts/update_stats.py`.
+- **To accept a paper,** move its entry line (the one starting with `- [`) into the suggested section of [README.md](README.md) and delete the note under it. Any place in the section will do, because the next daily update sorts the list and corrects the counts. To do that at once, run `python scripts/update_stats.py`.
+- **To accept the published version of a listed preprint,** put its entry line in place of the preprint's line, and delete the note.
 - **To reject a paper,** delete the entry and its note.
 
 Either way the paper will not come back, because every paper the bot has looked at is logged in [scripts/processed_ids.txt](scripts/processed_ids.txt).
@@ -1547,10 +1641,10 @@ LOG_HEADER = """# Papers the daily update has already looked at, so it never jud
 #   include  added to README.md
 #   maybe    queued in NEW_PAPERS.md
 #   upgrade  README entry switched to its published version
-#   exclude  out of scope
+#   exclude  not added: out of scope, a second copy, or not a paper (a correction, a dataset, ...)
 # To block a paper for good, add a line by hand, for example:
 # 2026-11-24  exclude  10.1234/abcd.5678  Title of the paper
-# Separate the columns with a tab or two spaces. A bare DOI or arXiv ID is enough in the third column.
+# A DOI or arXiv ID is enough, with or without the rest of the line. The title also blocks other versions of the paper.
 # "claimed-doi" marks a DOI that is linked to a listed preprint with another title. The DOI itself is not blocked.
 """
 
@@ -1560,7 +1654,7 @@ def label_and_url(c):
     if doi:
         url, prefix = f"https://doi.org/{doi}", doi.split("/")[0]
         if c["venue_type"] == "preprint" or (prefix in PREPRINT_SERVERS and c["venue_type"] != "journal"):
-            venue = PREPRINT_SERVERS.get(prefix) or c["venue"] or "Preprint"
+            venue = "medRxiv" if c["venue"] == "medRxiv" else PREPRINT_SERVERS.get(prefix, "Preprint")
         else:
             venue = short_venue(c["venue"], c["venue_type"], c["event"]) or PUBLISHERS.get(prefix, "Journal")
     elif c["arxiv"]:
@@ -1661,7 +1755,7 @@ def insert_sorted(lines, section, subgroup, entry):
     if span is None:
         return False
     s, e = span
-    items = [i for i in range(s, e) if lines[i].startswith("- ")]
+    items = [i for i in range(s, e) if ENTRY_RE.match(lines[i])]
     key = date_key(entry)
     pos = next((i for i in items if date_key(lines[i]) < key), None)
     if pos is not None:
@@ -1686,28 +1780,36 @@ def section_of(lines, idx):
     return None, ""
 
 
-def upgrade_entry(lines, c):
-    """Swap a listed preprint (arXiv or a preprint-server DOI) for its journal or conference version.
-    Every other link on the line is kept, and a preprint DOI stays as an extra link."""
-    idx = lines.index(c["upgrade_of"]) if c.get("upgrade_of") in lines else None
-    m = ENTRY_RE.match(lines[idx]) if idx is not None else None
+def published_line(listed, c):
+    """The line of a listed preprint, rewritten for its published version c. Every other link on the line is kept, and
+    a preprint DOI stays as an extra link. Also gives a listed paper (same DOI) the date and title it has by now."""
+    m = ENTRY_RE.match(listed or "")
     if not m:
-        return False
-    old_arxiv, old_doi = ARXIV_RE.search(m["url"]), DOI_RE.search(m["url"])
-    if not old_arxiv and not (old_doi and is_preprint_doi(old_doi.group(1).lower())):
-        return False
-    section, subgroup = section_of(lines, idx)
+        return None
+    doi = DOI_RE.search(m["url"])
+    preprint = preprint_entry({"url": m["url"], "line": listed})
+    if not preprint and not (doi and doi[1].lower() == c["doi"].lower()):
+        return None
+    arxiv = ARXIV_RE.search(m["url"]) or ARXIV_RE.search(m["rest"])
     links = list(LINK_RE.finditer(m["rest"]))
     kept = [f"[{x['kind']}]({x['url']})" for x in links if x["kind"].lower() != "arxiv"]
     kinds = {x["kind"].lower() for x in links}
-    if not old_arxiv:
-        kept.insert(0, f"[{PREPRINT_SERVERS.get(old_doi.group(1).split('/')[0], 'preprint')}]({m['url']})")
-    paper = dict(c, arxiv=old_arxiv.group(1) if old_arxiv else c.get("arxiv", ""),
+    if preprint and doi:
+        server = "medRxiv" if m["label"].startswith("medRxiv") else PREPRINT_SERVERS.get(doi[1].split("/")[0], "preprint")
+        kept.insert(0, f"[{server}]({m['url']})")
+    paper = dict(c, arxiv=arxiv[1] if arxiv else c.get("arxiv", ""),
                  website="" if kinds & {"website", "video"} else c.get("website", ""),
                  code="" if "code" in kinds else c.get("code", ""))
-    entry = make_line(paper, kept)
+    return make_line(paper, kept)
+
+
+def upgrade_entry(lines, c):
+    """Swap a listed entry for published_line(entry, c), and put it where its new date belongs."""
+    idx = lines.index(c["upgrade_of"]) if c.get("upgrade_of") in lines else None
+    entry = published_line(c["upgrade_of"], c) if idx is not None else None
     if entry is None:
         return False
+    section, subgroup = section_of(lines, idx)
     del lines[idx]
     if not insert_sorted(lines, section, subgroup, entry):
         lines.insert(idx, entry)
@@ -1715,38 +1817,40 @@ def upgrade_entry(lines, c):
     return True
 
 
-def write_queue(new_blocks, sections):
-    """Rewrite NEW_PAPERS.md: entries grouped by suggested section, newest first."""
-    header, blocks = QUEUE_HEADER, {}
+BOT_NOTE = re.compile(r"\s+- (?:Found|Queued again) ")
+
+
+def write_queue(new_blocks, sections, settled=()):
+    """Rewrite NEW_PAPERS.md: entries grouped by suggested section, newest first, without the entries in `settled`.
+    What a person wrote there stays where it was: at the top of its section, or under the same paper."""
+    header, notes, blocks = QUEUE_HEADER, {}, {}
     if QUEUE.exists():
-        text = QUEUE.read_text(encoding="utf-8")
-        head, sep, body = text.partition("\n### ")
+        head, sep, body = QUEUE.read_text(encoding="utf-8").partition("\n### ")
         header = head.replace(EMPTY_QUEUE, "").rstrip() + "\n"
-        current, notes = None, {}
+        block, gap = [], False  # the lines of one paper, or those above the first paper of a section
         for line in (("### " + body) if sep else "").splitlines():
             if line.startswith("### "):
                 current = line[4:].strip()
-                blocks.setdefault(current, [])
-            elif current and line.startswith("- "):
-                blocks[current].append([line])
-            elif current and re.match(r"  - (?:Found|Queued again) ", line):
-                if blocks[current] and len(blocks[current][-1]) == 1:  # else its paper was moved to README
-                    blocks[current][-1].append(line)
-            elif current and line.startswith("  ") and blocks[current]:
-                blocks[current][-1].append(line)
-            elif current and line.strip():
-                notes.setdefault(current, []).append(line)  # a maintainer's own note: keep it
-    else:
-        notes = {}
+                block = notes.setdefault(current, [])
+            elif ENTRY_RE.match(BULLET.sub("- ", line)) or re.match(r"[*+-]\s+\[", line):
+                block = [BULLET.sub("- ", line)]
+                blocks.setdefault(current, []).append(block)
+            elif line.strip():
+                if BOT_NOTE.match(line) and line.lstrip().startswith("- Found") and (
+                        block is notes[current] or any(map(BOT_NOTE.match, block))):
+                    continue  # its paper was moved to README
+                block += [""] * (gap and block != []) + [line]
+            gap = not line.strip()
+    blocks = {section: [b for b in old if b[0] not in settled] for section, old in blocks.items()}
     for section, entry, note_line in new_blocks:
         blocks.setdefault(section, []).append([entry, note_line])
     order = [s[0] for s in sections]
     out = [header]
-    for section in sorted(blocks, key=lambda s: order.index(s) if s in order else len(order)):
-        items = sorted(blocks[section], key=lambda b: date_key(b[0]), reverse=True)
+    for section in sorted({**notes, **blocks}, key=lambda s: order.index(s) if s in order else len(order)):
+        items = sorted(blocks.get(section, []), key=lambda b: date_key(b[0]), reverse=True)
         if items or notes.get(section):
-            out += [f"### {section}", ""] + (notes.get(section, []) + [""] if notes.get(section) else [])
-            out += [x for b in items for x in b] + [""]
+            out += [f"### {section}", ""] + (notes[section] + [""] if notes.get(section) else [])
+            out += [x for b in items for x in b] + [""] * bool(items)
     if len(out) == 1:
         out += [EMPTY_QUEUE, ""]
     QUEUE.write_text("\n".join(out).rstrip() + "\n", encoding="utf-8", newline="\n")
@@ -1766,8 +1870,12 @@ def record_methods(papers):
     so judging it again from the title alone would usually get it wrong."""
     stats = load_update_stats()
     methods = stats.load_methods()
+    if methods is None:
+        note("assets/methods.json cannot be read, so no learning method was recorded. Correct the file.")
+        return
     for c in papers:
-        before = stats.entry_keys(c.get("upgrade_of") or (c.get("maybe_upgrade_of") if c.get("why") != CLAIM else "") or "")
+        # a preprint and its published version share a tag; of a paper that may have been renamed it is not known
+        before = stats.entry_keys(c.get("upgrade_of") or c.get("why") == VERSION and c["maybe_upgrade_of"] or "")
         old = [methods[k] for k in before if methods.get(k) in stats.SHORT_LABEL]
         method = old[0] if old else stats.classify_method(c["title"], c.get("abstract", ""))
         for k in id_keys(c) | set(stats.entry_keys(c.get("line") or "")):
@@ -1785,28 +1893,51 @@ def add_safely(lines, change):
     return True
 
 
+def readme_lines(path=None):
+    """README.md, or an earlier copy, with its entries in order even if a person typed one in the wrong place."""
+    lines = pathlib.Path(path or README).read_text(encoding="utf-8").splitlines()
+    load_update_stats().tidy(lines)
+    return lines
+
+
 def insert(data, dry_run=False):
-    lines = README.read_text(encoding="utf-8").splitlines()
+    before, lines = README.read_text(encoding="utf-8").splitlines(), readme_lines()
+    if lines != before:
+        note("README.md had entries that were not in order, so they were sorted.")
+    for problem in readme_problems(lines):
+        note(f"README.md, {problem}")
     sections = readme_structure(lines)
-    subgroups = {name: subs for name, _, subs in sections}
+    names, subgroups = {name.lower(): name for name, _, _ in sections}, {name: subs for name, _, subs in sections}
     done = {"added": [], "upgraded": [], "queued": [], "rejected": [], "later": []}
     queue_blocks, log = [], []
     # results files can be stale (fetched earlier, judged by hand), so check README and the queue again
-    entries = list_entries(README) + list_entries(QUEUE)
-    known = {k for e in entries for k in e["ids"]}
-    titles = {e["title"] for e in entries}
+    listed, waiting = list_entries(README), list_entries(QUEUE)
+    known, titles = {k for e in listed for k in e["ids"]} | unreadable_ids(), {e["title"] for e in listed}
+    settled = [e for e in waiting if e["url"].lower() in {x["url"].lower() for x in listed}]  # copied, not moved, to README
     for c in data["candidates"]:
+        short = f"\"{c['title'][:80]}\""
         if c.get("retry"):
             done["later"].append(c)  # e.g. a DOI that does not resolve yet: not logged, so it comes back
             continue
-        decision = c.get("decision", "maybe")
+        decision = str(c.get("decision") or "maybe").strip().lower()
+        if decision not in ("include", "maybe", "exclude", "upgrade"):  # typed by hand
+            note(f"{short} was left alone: \"{decision}\" is not a decision.")
+            continue
+        section = re.sub(r"\s*\(\d+\)$", "", str(c.get("section") or "").strip())  # "Design and Fabrication (8)"
+        c["section"] = names.get(section.lower(), section)
         # a possible published version shares its arXiv ID with the listed entry, so only its DOI counts here
         check = {k for k in id_keys(c) if k.startswith("doi:")} if c.get("kind") == "possible" else id_keys(c)
-        if decision != "upgrade" and check & known:
-            continue  # listed or queued since the fetch
-        if decision in ("include", "maybe") and c.get("kind") != "possible" and norm_title(c["title"]) in titles:
+        here = [e for e in waiting if check & e["ids"]]
+        if (decision != "upgrade" and check & known) or (decision == "maybe" and here):
+            if decision != "maybe":  # listed since the fetch
+                note(f"{short} is in README.md already, so \"{decision}\" changed nothing.")
+            continue
+        if decision in ("include", "exclude"):
+            settled += here  # judged by hand, while the bot queued it
+        if decision in ("include", "maybe") and c.get("kind") != "possible" and norm_title(c["title"]) in titles | {
+                e["title"] for e in waiting if e not in settled}:
             # not logged: if the listed one is a preprint, the next daily run switches it to this version
-            note(f"\"{c['title'][:80]}\" was left out: a paper with this title is already listed or queued.")
+            note(f"{short} was left out: a paper with this title is already listed or queued.")
             continue
         known |= check
         entry = make_line(c)
@@ -1814,10 +1945,12 @@ def insert(data, dry_run=False):
             decision, c["reason"] = "exclude", "no DOI or arXiv ID to link to"
         c["line"] = entry
         if decision == "upgrade":
+            c.setdefault("upgrade_of", c.get("maybe_upgrade_of"))  # a possible version, approved by hand
             if not add_safely(lines, lambda x: upgrade_entry(x, c)):
                 # the README entry changed since the fetch, or the published version is listed on its own already
-                note(f"\"{c['title'][:80]}\" could not be switched to {c['doi']}; the next run tries again.")
+                note(f"{short} could not be switched to {c['doi']}; the next run tries again.")
                 continue
+            settled += here
             done["upgraded"].append(c)
         if decision == "include":
             subs = subgroups.get(c.get("section"))
@@ -1835,27 +1968,30 @@ def insert(data, dry_run=False):
                 where += f" › {c['subgroup']}"
             note_line = (f"  - Found {TODAY} in {', '.join(c['sources'])}. Suggested: {where}. "
                          f"Why: {c.get('reason', '')} ({c.get('judge') or 'keyword rules'})")
+            old = c.get("maybe_upgrade_of") or ""
+            if old and not different_papers(id_keys(c), {f"arxiv:{a}" for a in ARXIV_RE.findall(old)}):
+                entry = published_line(old, c) or entry  # with the links of the entry it may replace
             queue_blocks.append((c.get("section") or "Unsorted", entry, note_line))
             done["queued"].append(c)
         elif decision not in ("include", "upgrade"):
-            decision = "exclude"
             done["rejected"].append(c)
         if decision in ("include", "maybe"):
             titles.add(norm_title(c["title"]))
         title, keys = c["title"].replace("\t", " "), sorted(id_keys(c))
-        if c.get("why") == CLAIM:
+        if c.get("why") == CLAIM and decision != "upgrade":
             # The DOI may belong to another paper, which must still get its own turn: log the question, not the DOI
             title = ENTRY_RE.match(c["maybe_upgrade_of"])["title"]
             keys = ["claimed-" + k if k.startswith("doi:") else k for k in keys]
         log.append(f"{TODAY}\t{decision}\t{';'.join(keys)}\t{title}")
     if not dry_run:
+        stats = load_update_stats()
         if done["added"] or done["upgraded"] or done["queued"]:
             record_methods(done["added"] + done["upgraded"] + done["queued"])
-        if done["added"] or done["upgraded"]:
+        if lines != before or not stats.numbers_fit(lines):  # also after a person edited README.md
             README.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
-            load_update_stats().main()  # redraw the counts and charts
-        if queue_blocks or not QUEUE.exists():
-            write_queue(queue_blocks, sections)
+            stats.main()  # redraw the counts and charts
+        if queue_blocks or settled or not QUEUE.exists():
+            write_queue(queue_blocks, sections, {e["line"] for e in settled})
         if log:
             existing = PROCESSED.read_text(encoding="utf-8") if PROCESSED.exists() else LOG_HEADER
             PROCESSED.write_text(existing.rstrip("\n") + "\n" + "\n".join(log) + "\n", encoding="utf-8", newline="\n")
@@ -1910,12 +2046,24 @@ def report(data, done):
     return "\n".join(out)
 
 
-def check_readme():
-    return readme_problems(README.read_text(encoding="utf-8").splitlines())
+def check_readme(before=None):
+    """Problems in README.md. With `before`, the path of an earlier README.md, only those that it did not have."""
+    lines = README.read_text(encoding="utf-8").splitlines()
+    return new_problems(readme_lines(before), lines) if before else readme_problems(lines)
+
+
+def new_problems(before, after):
+    """The problems of `after` that `before` did not have. Line numbers do not count, because they move."""
+    def plain(problem):
+        return re.sub(r"\bline \d+", "line", problem)
+
+    old = {plain(p) for p in readme_problems(before)}
+    return [p for p in readme_problems(after) if plain(p) not in old]
 
 
 def readme_problems(lines):
-    """Problems that must stop a commit: unreadable entries, wrong order, duplicates or future dates."""
+    """Unreadable entries, wrong order, duplicates and future dates. A meeting early next year is not in the future:
+    its papers may come out in December."""
     list_sections = {s[0] for s in readme_structure(lines)}
     problems, seen, prev, in_list = [], {}, None, False
     for n, line in enumerate(lines, 1):
@@ -1925,9 +2073,9 @@ def readme_problems(lines):
         if line.startswith("#### "):
             prev = None
             continue
-        if not in_list or not line.startswith("- "):
+        m = ENTRY_RE.match(BULLET.sub("- ", line))
+        if not in_list or not (m or re.match(r"[*+-] |\[", line)):
             continue
-        m = ENTRY_RE.match(line)
         d = re.search(r" (\d{4})(?:\.(\d{2}))?$", m["label"]) if m else None
         if not d or (d.group(2) and not 1 <= int(d.group(2)) <= 12):
             problems.append(f"line {n}: entry cannot be read: {line[:90]}")
@@ -1935,12 +2083,12 @@ def readme_problems(lines):
         if m["rest"].rstrip().endswith("🌟") != ("[code](" in m["rest"].lower()):
             problems.append(f"line {n}: the 🌟 mark and the [code] link must go together")
         key = (int(d.group(1)), int(d.group(2) or 0))
-        if key > (TODAY.year, TODAY.month):
+        if key > (TODAY.year, TODAY.month) and key != (TODAY.year + 1, 0):
             problems.append(f"line {n}: date in the future: {m['label']}")
         if prev and key > prev:
             problems.append(f"line {n}: not newest first: {m['label']}")
         prev = key
-        for k in ({"doi:" + x.lower() for x in DOI_RE.findall(line)} | {"arxiv:" + x for x in ARXIV_RE.findall(line)}):
+        for k in line_ids(line):
             if k in seen:
                 problems.append(f"line {n}: {k} is also listed on line {seen[k]}")
             seen[k] = n
@@ -1959,7 +2107,9 @@ def main(argv=None):
     p_fetch = sub.add_parser("fetch", help="search every source and write the candidates to a JSON file")
     p_judge = sub.add_parser("judge", help="judge the candidates in a JSON file")
     p_insert = sub.add_parser("insert", help="apply judged candidates to README.md and NEW_PAPERS.md")
-    sub.add_parser("check", help="check README.md before a commit: readable entries, newest first, no duplicates")
+    p_check = sub.add_parser("check", help="check README.md: readable entries, newest first, no duplicates")
+    p_check.add_argument("--before", metavar="FILE",
+                         help="an earlier README.md; report only problems that are new since then")
     for p in (p_run, p_fetch):
         p.add_argument("--days", type=int, default=10, help="how many days back to search (default 10)")
         p.add_argument("--broad", action="store_true",
@@ -1974,7 +2124,9 @@ def main(argv=None):
         p.add_argument("--commit-msg", help="write a commit message to this file")
     a = ap.parse_args(argv)
     if a.cmd == "check":
-        problems = check_readme()
+        problems = check_readme(a.before)
+        if load_update_stats().load_methods() is None and not a.before:
+            problems.append("assets/methods.json cannot be read, so no learning methods are recorded")
         print("\n".join(problems) if problems else "README.md looks consistent.")
         raise SystemExit(1 if problems else 0)
     llm = LLM.from_env() if a.cmd in ("run", "fetch", "judge") else None
@@ -1982,14 +2134,14 @@ def main(argv=None):
 
     if a.cmd in ("fetch", "judge"):
         data = (fetch(a.days, broad) if a.cmd == "fetch"
-                else judge(json.loads(pathlib.Path(a.input).read_text("utf-8")), llm))
+                else judge(json.loads(pathlib.Path(a.input).read_text("utf-8-sig")), llm))
         pathlib.Path(a.output).write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
         print(f"{len(data['candidates'])} candidates written to {a.output}")
         return
     data = (judge(fetch(a.days, broad), llm) if a.cmd == "run"
-            else json.loads(pathlib.Path(a.input).read_text("utf-8")))
-    data.setdefault("notes", NOTES)
+            else json.loads(pathlib.Path(a.input).read_text("utf-8-sig")))
     done = insert(data, dry_run=a.dry_run)
+    data["notes"] = list(dict.fromkeys((data.get("notes") or []) + NOTES))
     if a.cmd == "run" and not a.dry_run:
         load_update_stats().write_checked_badge(TODAY)  # shows that the search ran, even with nothing new
     text = report(data, done)

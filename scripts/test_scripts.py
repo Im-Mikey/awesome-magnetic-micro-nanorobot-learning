@@ -9,8 +9,10 @@ changed. They need only the Python standard library and no network: a small loca
 for the language model, and any other web request fails the run. Add -v to list every check.
 """
 import contextlib
+import datetime as dt
 import importlib.util
 import io
+import itertools
 import json
 import pathlib
 import re
@@ -20,9 +22,11 @@ import tempfile
 import threading
 import time
 import traceback
+import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+from http.client import IncompleteRead
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from types import SimpleNamespace
 
@@ -100,10 +104,11 @@ def record(title, venue="IEEE Robotics and Automation Letters", kind="journal-ar
 
 
 def whole_run(du, found, crossref=None, outage=(), verdict="include", section="Control and Navigation", refused=(),
-              unregistered=(), link_ok=lambda url: True):
+              unregistered=(), link_ok=lambda url: True, model=None):
     """One complete daily run, main(["run"]), with only the outside world faked: the search returns `found`,
     Crossref answers from `crossref` (DOI -> record), fails for the DOIs in `outage` and refuses to look up the
-    titles in `refused`, the DOIs in `unregistered` do not resolve, and the judge gives every paper the same verdict.
+    titles in `refused`, the DOIs in `unregistered` do not resolve, and the judge gives every paper the same verdict,
+    or whatever `model` (prompt -> reply) says.
     Test fixes here rather than on one helper: a helper can pass its own test and still be handed something else in
     production, as happened to the CIS-RAM label."""
     crossref = {doi.lower(): dict(message, DOI=doi) for doi, message in (crossref or {}).items()}
@@ -119,7 +124,8 @@ def whole_run(du, found, crossref=None, outage=(), verdict="include", section="C
             title = du.norm_title(urllib.parse.parse_qs(query)["query.title"][0])
             if title in map(du.norm_title, refused):
                 raise RuntimeError("HTTP 429 from api.crossref.org")
-            return {"message": {"items": [m for m in crossref.values() if du.norm_title(m["title"][0]) == title]}}
+            near = [(du.title_ratio(du.norm_title(m["title"][0]), title), m) for m in crossref.values()]
+            return {"message": {"items": [m for ratio, m in sorted(near, key=lambda x: -x[0]) if ratio > 0.5]}}
         doi = urllib.parse.unquote(path.split("/works/")[1]).lower()
         run.lookups.append(doi)
         if doi in outage or doi not in crossref:
@@ -128,10 +134,13 @@ def whole_run(du, found, crossref=None, outage=(), verdict="include", section="C
 
     def chat(system, prompt):
         run.asked.append(prompt)
+        if model:
+            return model(prompt)
         return json.dumps({"results": [{"id": "c1", "decision": verdict, "section": section, "subgroup": "",
                                         "reason": "ok"}]})
 
     before = [p.read_text(encoding="utf-8").splitlines() for p in (du.README, du.PROCESSED)]
+    summary = du.ROOT / "summary.md"
     real = du.SOURCES, du.get_json, du.link_ok, du.LLM.__dict__["from_env"]
     du.SOURCES = (("test", lambda days: [du.rec(**{"source": "test", **paper}) for paper in found]),)
     du.get_json, du.link_ok = get_json, link_ok
@@ -139,13 +148,14 @@ def whole_run(du, found, crossref=None, outage=(), verdict="include", section="C
     du._crossref_failures = 0
     du.NOTES.clear()
     try:
-        du.main(["run"])
+        du.main(["run", "--summary", str(summary)])
     finally:
         du.SOURCES, du.get_json, du.link_ok, du.LLM.from_env = real
     readme, log = (p.read_text(encoding="utf-8").splitlines() for p in (du.README, du.PROCESSED))
     run.added = [x for x in readme if x.startswith("- [") and "](#" not in x and x not in before[0]]
     run.logged = [x for x in log if x not in before[1]]
     run.queue, run.notes, run.problems = du.QUEUE.read_text(encoding="utf-8"), list(du.NOTES), du.check_readme()
+    run.report = summary.read_text(encoding="utf-8")
     return run
 
 
@@ -169,7 +179,9 @@ def slow_day(du, first_try_hangs=(), dead=(), answer=1, papers=25):
             asked.append(url)
             reply = {"choices": [{"message": {"content": json.dumps({"results": [{"id": "c1", "decision": "exclude"}]})}}]}
         elif "/works/" in url:
-            reply = {"message": next(x for x in items if url.endswith(x["DOI"]))}
+            reply = {"message": next((x for x in items if url.endswith(x["DOI"])), None)}
+            if not reply["message"]:
+                raise urllib.error.HTTPError(url, 404, "Not Found", {}, io.BytesIO(b"Resource not found."))
         elif "crossref" in host:
             reply = {"message": {"items": items if "query.bibliographic" in url else []}}
         else:
@@ -501,13 +513,17 @@ def whole_run_checks(du, us, copy, check):
             "17th International Workshop on Human-Friendly Robotics 2024",
         ("ABCM Series on Mechanical Sciences", "12th Brazilian Manufacturing Engineering Congress - COBEF"):
             "12th Brazilian Manufacturing Engineering Congress - COBEF 2026",
+        ("Mechanism Design for Robotics", "MEDER 2024"): "MEDER 2024",
+        ("Automation 2024: Advances in Automation, Robotics and Measurement Techniques", ""): "Automation 2024",
+        ("Intelligent Systems and Networks", "Selected Articles from ICISN 2025, Vietnam"): "ICISN 2025",
     }
     topics = iter(("steering in branching vessels", "cargo release under pulsatile flow", "rolling on rough tissue",
                    "docking at a moving target", "crossing a mucus barrier", "gradient climbing in brain ventricles",
                    "retrieval after ophthalmic delivery", "clot removal", "cell sorting on a chip", "biopsy in the bile duct",
                    "lung airway mapping", "tooth canal disinfection", "obstacle avoidance beside electrodes",
                    "stent inspection", "embryo handling", "kidney stone removal", "nerve stimulation", "sperm transport",
-                   "wound closure", "tremor compensation", "plaque ablation", "bladder dosing", "retina patching", "bone repair"))
+                   "wound closure", "tremor compensation", "plaque ablation", "bladder dosing", "retina patching", "bone repair",
+                   "eardrum access", "gut sampling", "heat therapy"))
     found, crossref, want = [], {}, {}
     for n, ((title, subtitle), label) in enumerate(books.items()):
         doi, book, paper = f"10.1007/978-3-000-0000{n}-0_7", f"10.1007/978-3-000-0000{n}-0", f"{drl} {next(topics)}"
@@ -655,11 +671,7 @@ def whole_run_checks(du, us, copy, check):
                           ("GAN-based synthesis of magnetic microrobot images", True),
                           ("A PINN for magnetic microrobot dynamics", True),
                           ("Actor-critic steering of helical microrobots", True),
-                          ("GaN coils for magnetic microrobots", False), ("RL circuit design for magnetic microrobots", False),
-                          ("Author Correction: Deep learning for magnetic microrobots", False),
-                          ("Publisher Correction: Deep learning for magnetic microrobots", False),
-                          ("Notice of Removal: Deep learning for magnetic microrobots", False),
-                          ("Notice of Violation of IEEE Publication Principles: Deep learning for microrobots", False)):
+                          ("GaN coils for magnetic microrobots", False), ("RL circuit design for magnetic microrobots", False)):
         check(f"filter: {'keeps' if passes else 'drops'} '{title}'",
               bool(du.passes_gate({"title": title, "abstract": ""}, broad=True)) == passes)
     c = cand(title="A paper", arxiv="2611.66666", venue_type="preprint", website="https://youtu.be/abc")
@@ -674,6 +686,10 @@ def whole_run_checks(du, us, copy, check):
         check(f"method: '{title}' is {method}", us.classify_method(title, abstract) == method)
     title_and_link_checks(du, check, reset)
     several_day_checks(du, us, methods_file, check, reset)
+    real_record_checks(du, check, reset)
+    two_title_checks(du, check, reset)
+    model_checks(du, check, reset)
+    by_hand_checks(du, us, check, reset)
     slow_day_checks(du, check, reset)
 
 
@@ -874,13 +890,16 @@ def several_day_checks(du, us, methods_file, check, reset):
     check("judge: the notes of a separate fetch are kept", "Crossref was slow." in stale["notes"])
     reset()
 
-    # --- a conference paper published before its meeting, in January, waits instead of getting a wrong year
+    # --- a conference paper published in December, before its meeting in January
     sii = f"{du.TODAY.year + 1} IEEE/SICE International Symposium on System Integration (SII)"
     today = (du.TODAY.year, du.TODAY.month, du.TODAY.day)
     run = whole_run(du, [dict(title=long_title, doi="10.1109/k.12", venue=sii, venue_type="conference")],
                     {"10.1109/k.12": record(long_title, sii, "proceedings-article", today)})
-    check("whole run: next year's meeting keeps its year and does not break README", run.added == [] and run.problems == []
-          and f"- SII {du.TODAY.year + 1}." in run.queue)
+    check("whole run: next year's meeting keeps its year and does not break README", len(run.added) == 1
+          and f"- SII {du.TODAY.year + 1}." in run.added[0] and run.problems == [])
+    chart = (du.ROOT / "assets" / "paper_growth.svg").read_text(encoding="utf-8")
+    check("charts: 'counts run to' stays with this year when next year's meeting is listed",
+          f">{du.TODAY.year}*<" in chart and f">{du.TODAY.year + 1}<" in chart and f"* {du.TODAY.year} counts run to" in chart)
     reset()
 
     # --- a queued paper that a person moved to README takes its note along
@@ -892,6 +911,422 @@ def several_day_checks(du, us, methods_file, check, reset):
     left = du.QUEUE.read_text(encoding="utf-8")
     check("queue: a note does not outlive its paper", text.count("  - Found") - left.count("  - Found") == 1 and f"[{drl} alpha]" in left)
     reset()
+
+
+def real_record_checks(du, check, reset):
+    """Records as Crossref and the indexes really give them. Each of these once came out wrong."""
+    learned = dict(abstract="We train a deep neural network to steer a magnetic microrobot.")
+
+    # --- titles, dates and labels
+    h_shaped = ("Biomimetic Design and Performance Analysis of a Magnetic\n                    <i>H</i>\n"
+                "                    \u2010Shaped Microrobot")
+    rolling = "Rolling-deformation Motion Characteristics of Magnetorheological Soft Robot"
+    medical = "Deep Learning Tracking of Magnetic Microrobots in Cerebral Vessels"
+    shelf, embryo = (f"Reinforcement Learning for Magnetic Microrobot {x}" for x in ("Docking on a Shelf", "Handling of Embryos"))
+    late = {"issued": {"date-parts": [[2024]]}, "published-print": {"date-parts": [[2024]]}}
+    run = whole_run(du, [
+        dict(title=h_shaped, doi="10.1002/rob.70177", **learned, **JOURNAL),
+        dict(title=rolling, doi="10.3901/jme.2024.21.056", **learned, **JOURNAL),
+        dict(title=medical, doi="10.64898/2026.10.25.26366449", venue="bioRxiv", venue_type="preprint"),
+        dict(title=shelf, arxiv="2611.31001", venue="IEEE Transactions on Robotics", venue_type="journal", date="2026"),
+        dict(title=embryo, arxiv="2610.31003", venue="arXiv", venue_type="preprint", date="2026")],
+        {"10.1002/rob.70177": record(h_shaped, "Journal of Field Robotics"),
+         "10.3901/jme.2024.21.056": record(rolling, "Journal of Mechanical Engineering", **late),
+         "10.64898/2026.10.25.26366449": record(medical, [], "posted-content", (2026, 10, 28), institution=[{"name": "medRxiv"}])})
+    for what, line in (
+            ("Wiley's hyphen after markup", "- [Biomimetic Design and Performance Analysis of a Magnetic H-Shaped Microrobot]"
+             "(https://doi.org/10.1002/rob.70177) - Journal of Field Robotics 2026.11."),
+            ("an old issue that was registered years later has only its year",
+             f"- [{rolling}](https://doi.org/10.3901/jme.2024.21.056) - Journal of Mechanical Engineering 2024."),
+            ("medRxiv is not called bioRxiv", f"- [{medical}](https://doi.org/10.64898/2026.10.25.26366449) - medRxiv 2026.10."),
+            ("an arXiv paper that an index files under a journal, with only a year",
+             f"- [{shelf}](https://arxiv.org/abs/2611.31001) - arXiv 2026.11."),
+            ("an arXiv paper of which an index knows only the year", f"- [{embryo}](https://arxiv.org/abs/2610.31003) - arXiv 2026.10.")):
+        check(f"whole run: {what}", line in run.added)
+    run = whole_run(du, [], {"10.1109/r.1": record(medical)})
+    check("whole run: the published version keeps a link that says medRxiv", run.added == [
+        f"- [{medical}](https://doi.org/10.1109/r.1) - IEEE RA-L 2026.11. [medRxiv](https://doi.org/10.64898/2026.10.25.26366449)"])
+    reset()
+
+    # --- preprint servers that the script does not know, and publishers with preprints of their own
+    ducts, cells = (f"Reinforcement Learning for Magnetic Microrobot {x}" for x in ("Assembly in Ducts", "Sorting of Oocytes"))
+    whole_run(du, [dict(title=ducts, doi="10.31224/9001", venue="engrXiv", venue_type="preprint"),
+                   dict(title=cells, doi="10.55277/r.2", venue="Some Server", venue_type="preprint")],
+              {"10.31224/9001": record(ducts, [], "posted-content"), "10.55277/r.2": record(cells, [], "posted-content")})
+    labels = [x.split(" - ")[-1] for x in du.README.read_text(encoding="utf-8").splitlines() if f"[{ducts}]" in x or f"[{cells}]" in x]
+    check("whole run: preprints on lesser-known servers are labelled as preprints", sorted(labels) == ["Preprint 2026.11.", "engrXiv 2026.11."])
+    run = whole_run(du, [], {"10.1109/r.3": record(ducts), "10.1109/r.4": record(cells)})
+    check("whole run: and they switch to the published version", len(run.added) == 2 and run.problems == []
+          and "[engrXiv](https://doi.org/10.31224/9001)" in "".join(run.added)
+          and "[preprint](https://doi.org/10.55277/r.2)" in "".join(run.added))
+    reset()
+    reviewed = dict(title=cells, doi="10.7554/elife.99001.1", venue="eLife", venue_type="preprint", date="2026-09-01")
+    final = dict(title=cells, doi="10.7554/elife.99001", venue="eLife", venue_type="journal", date="2026-11-20")
+    known = {"10.7554/elife.99001.1": record(cells, [], "posted-content", (2026, 9, 1)), "10.7554/elife.99001": record(cells, "eLife")}
+    for order in ([reviewed, final], [final, reviewed]):
+        run = whole_run(du, order, known)
+        check(f"whole run: a publisher's own preprint gives way to its paper, {order[0]['venue_type']} first",
+              run.added == [f"- [{cells}](https://doi.org/10.7554/elife.99001) - eLife 2026.11."])
+        reset()
+    preprint = dict(title=cells, arxiv="2608.31002", **dict(ARXIV, date="2026-08-03"))
+    for title in (cells.replace("Oocytes", "Oocyte Cells"), cells.replace("Oocytes", "Human Egg Cells by Size")):
+        for kind in ("preprint", "journal"):  # the index may not know that it is a preprint
+            whole_run(du, [preprint])
+            run = whole_run(du, [dict(reviewed, title=title, venue_type=kind)],
+                            {"10.7554/elife.99001.1": record(title, [], "posted-content", (2026, 9, 1))})
+            check(f"whole run: a second preprint, '{title[41:]}', is not offered as the published version (index says {kind})",
+                  "may be the published version" not in run.queue)
+            reset()
+
+    # --- notices and journal covers
+    for title, notice in (("Author Correction: Deep learning for magnetic microrobots", True),
+                          ("Publisher Correction: Deep learning for magnetic microrobots", True),
+                          ("Notice of Removal: Deep learning for magnetic microrobots", True),
+                          ("Notice of Violation of IEEE Publication Principles: Deep learning for microrobots", True),
+                          ("Corrections to “Learning the Inverse Hitting Problem”", True),
+                          ("Errata: Learning to swim", True), ("Guest Editorial Focused Section on Microrobotics", True),
+                          ('Supporting Information for "Hierarchical planning with deep reinforcement learning"', True),
+                          ("Reply to “Comment on micro- and nanorobots for biofilm eradication”", True),
+                          ("Ultrasound-trigged micro/nanorobots for biomedical applications (2/2023)", True),
+                          ("Response to Magnetic Fields of Learned Microswimmers", False),
+                          ("Comments on Learning in Microrobotics", False),
+                          ("Correcting Drift of Magnetic Microrobots by Learning", False),
+                          ("Learning gaits of microrobots in 2/3 of a channel", False)):
+        check(f"notice: '{title}' is {'a notice' if notice else 'a paper'}", du.is_notice(title) == notice)
+    cover, paper = (dict(title=shelf, doi=f"10.1002/aisy.{n}", venue="Advanced Intelligent Systems", venue_type="journal", date=date)
+                    for n, date in (("202670949", "2026-07-06"), ("202600923", "2026-10-20")))
+    known = {"10.1002/aisy.202670949": record(shelf, "Advanced Intelligent Systems", date=(2026, 7, 6)),
+             "10.1002/aisy.202600923": record(shelf, "Advanced Intelligent Systems", date=(2026, 10, 20))}
+    line = f"- [{shelf}](https://doi.org/10.1002/aisy.202600923) - Advanced Intelligent Systems 2026.10."
+    check("whole run: a journal cover has the title of its paper, but only the paper is listed", whole_run(du, [cover, paper], known).added == [line])
+    reset()
+    whole_run(du, [dict(title=shelf, arxiv="2611.31001", **ARXIV)])
+    run = whole_run(du, [cover], known)
+    check("whole run: nor does the cover replace the preprint", run.added == [line + " [arXiv](https://arxiv.org/abs/2611.31001)"])
+    reset()
+    early, again = (dict(title=shelf, doi=f"10.1109/r.{n}", **dict(JOURNAL, date=date)) for n, date in ((5, "2026-09-03"), (6, "2026-11-20")))
+    known = {"10.1109/r.5": record(shelf, date=(2026, 9, 3)), "10.1109/r.6": record(shelf)}
+    for order in ([early, again], [again, early]):
+        check(f"whole run: of one title under two DOIs the first publication is listed, {order[0]['date']} found first",
+              whole_run(du, order, known).added == [f"- [{shelf}](https://doi.org/10.1109/r.5) - IEEE RA-L 2026.09."])
+        reset()
+
+    # --- the American Physical Society registers a paper when it is accepted, some weeks before it comes out
+    accepted, out = du.TODAY - dt.timedelta(days=40), du.TODAY
+    flow = "Learned steering of microswimmers through a street of vortices"
+    first = record(flow, "Physical Review Research", date=(accepted.year, accepted.month, accepted.day))
+    final = dict(first, **{"published-online": {"date-parts": [[out.year, out.month, out.day]]}})
+    whole_run(du, [dict(title=flow, doi="10.1103/zz9z-test", **JOURNAL)], {"10.1103/zz9z-test": first})
+    entry = f"- [{flow}](https://doi.org/10.1103/zz9z-test) - Physical Review Research "
+    listed = du.README.read_text(encoding="utf-8")
+    quiet = whole_run(du, [], {"10.1103/zz9z-test": first})
+    silent = whole_run(du, [], {}, outage={"10.1103/zz9z-test"})
+    run = whole_run(du, [], {"10.1103/zz9z-test": final})
+    check("whole run: a Physical Review paper gets the month in which it came out", entry + f"{accepted:%Y.%m}." in listed
+          and quiet.added == quiet.logged == [] and run.added == [entry + f"{out:%Y.%m}."] and run.problems == []
+          and entry + f"{accepted:%Y.%m}." not in du.README.read_text(encoding="utf-8"))
+    check("whole run: when that look-up fails, nothing changes and nobody is told", silent.added == silent.notes == [])
+    by_hand = du.README.read_text(encoding="utf-8").replace(entry + f"{out:%Y.%m}.", f"- [{flow}](https://doi.org/10.1103/zz9z-test) - Phys. Rev. Res. {out:%Y.%m}.")
+    du.README.write_text(by_hand, encoding="utf-8")
+    old_paper = record(flow, "Physical Review Research", date=(out.year - 1, out.month, 1))
+    check("whole run: a venue name corrected by hand stays", whole_run(du, [], {"10.1103/zz9z-test": final}).added == [])
+    du.README.write_text(by_hand.replace(f"Phys. Rev. Res. {out:%Y.%m}.", f"Physical Review Research {out.year - 1}.{out:%m}."), encoding="utf-8")
+    run = whole_run(du, [], {"10.1103/zz9z-test": old_paper})
+    check("whole run: papers that came out long ago are not looked up again", "10.1103/zz9z-test" not in run.lookups)
+    reset()
+
+
+def two_title_checks(du, check, reset):
+    """One paper under two titles, and two papers under nearly the same one."""
+    drl = "Deep reinforcement learning for magnetic microrobot"
+
+    def readme():
+        return du.README.read_text(encoding="utf-8")
+
+    # --- arXiv has the old title, the journal the new one, and one index knows both IDs
+    old, new = f"{drl} navigation through branching coronary vessels", "Autonomous endovascular steering of helical microswimmers with a learned policy"
+    doi, arxiv = "10.1109/lra.2026.1", "2611.30002"
+    on_arxiv, in_journal = dict(title=old, arxiv=arxiv, **ARXIV), dict(title=new, doi=doi, **JOURNAL)
+    both = dict(JOURNAL, source="Semantic Scholar", title=new, doi=doi, arxiv=arxiv)
+    records = [on_arxiv, dict(on_arxiv, source="OpenAlex"), in_journal, dict(in_journal, source="Crossref"), both]
+    merged = [du.merge([du.rec(**{"source": "test", **r}) for r in order]) for order in itertools.permutations(records)]
+    check("merge: an index that knows both IDs joins the two records, in any order",
+          all([(m["doi"], m["arxiv"], m["title"]) for m in found] == [(doi, arxiv, new)] for found in merged))
+    run = whole_run(du, [on_arxiv, in_journal, both], {doi: record(new)})
+    check("whole run: such a paper gets one entry, and a person checks the link", run.added == [] and f"[{old}]" not in run.queue
+          and run.queue.count(f"- [{new}]") == 1 and f'Semantic Scholar says that it is arXiv {arxiv}, "{old}"' in run.queue)
+    reset()
+
+    # --- a preprint that was published under another title: found by the look-up, judged, and then a person decides
+    old, new = (f"A swept-back {x} for hydrodynamic cargo delivery" for x in ("design of microswimmer", "microswimmer design"))
+    doi, page = "10.1016/j.jfluidstructs.2026.104676", "https://github.com/lab/swept"
+    learned = "The shape is found by reinforcement learning."
+    known = {doi: record(new, "Journal of Fluids and Structures", abstract="The shape is found by a deep neural network.")}
+    whole_run(du, [dict(title=old, doi="10.2139/ssrn.6447087", abstract=f"{learned} Code is available at {page}.", venue="SSRN",
+                        venue_type="preprint")], {"10.2139/ssrn.6447087": record(old, [], "posted-content")})
+    listed = f"- [{old}](https://doi.org/10.2139/ssrn.6447087) - SSRN 2026.11. [code]({page}) 🌟"
+    waiting = (f"- [{new}](https://doi.org/{doi}) - Journal of Fluids and Structures 2026.11. "
+               f"[SSRN](https://doi.org/10.2139/ssrn.6447087), [code]({page}) 🌟")
+    start = [(p, p.read_text(encoding="utf-8")) for p in (du.README, du.QUEUE, du.PROCESSED)]
+    run = whole_run(du, [], known, verdict="exclude")
+    check("whole run: an off-topic paper with a title like that of a listed preprint does not reach the queue",
+          len(run.asked) == 1 and doi not in run.queue and listed in readme())
+    for path, text in start:
+        path.write_text(text, encoding="utf-8")
+    run = whole_run(du, [], known)
+    check("whole run: a preprint published under another title is a question, with a line that is ready to use", listed in readme()
+          and run.added == [] and waiting in run.queue.splitlines()
+          and f'may be the published version of the listed "{old}" (SSRN 2026.11). If it is the published version, replace' in run.queue)
+    tags = json.loads((du.ROOT / "assets" / "methods.json").read_text(encoding="utf-8"))
+    check("whole run: and each version has the learning method of its own abstract",
+          (tags["doi:10.2139/ssrn.6447087"], tags["doi:" + doi]) == ("rl", "dl"))
+    check("whole run: which is asked once", whole_run(du, [], known).logged == [] and du.QUEUE.read_text(encoding="utf-8") == run.queue)
+    du.README.write_text(readme().replace(listed, waiting), encoding="utf-8")  # a person says yes, and forgets the queue
+    run = whole_run(du, [], known)
+    check("whole run: once a person has replaced the line, the question is gone", waiting in readme() and run.problems == run.logged == []
+          and doi not in run.queue and "swept-back" not in run.queue)
+    reset()
+    whole_run(du, [dict(title=old, arxiv="2611.32001", abstract=learned, **ARXIV)])
+    run = whole_run(du, [dict(title=new, doi=doi, arxiv="2611.32002", abstract=learned, **JOURNAL)], known)
+    check("whole run: two arXiv IDs settle it: a similar title is another paper", len(run.added) == 1 and doi in run.added[0])
+    reset()
+
+    one, two = (f"{drl} swarms, Part {n}: Formation Control" for n in ("I", "II"))
+    whole_run(du, [dict(title=one, arxiv="2611.32005", **ARXIV)])
+    run = whole_run(du, [dict(title=two, doi="10.1109/t.3", arxiv="2611.32006", **JOURNAL)], {"10.1109/t.3": record(two)})
+    check("whole run: a waiting paper with its own arXiv ID does not get the links of the other one", run.added == []
+          and f"- [{two}](https://doi.org/10.1109/t.3) - IEEE RA-L 2026.11. [arXiv](https://arxiv.org/abs/2611.32006)" in run.queue.splitlines())
+    reset()
+
+    # --- papers that wait in NEW_PAPERS.md are known papers too
+    one, two = (f"{drl} navigation through branching coronary vessels under {x} flow" for x in ("pulsatile", "fuzzy pulsatile"))
+    known = {"10.1109/t.1": record(one), "10.1109/t.2": record(two)}
+    whole_run(du, [dict(title=one, doi="10.1109/t.1", **JOURNAL)], known, verdict="maybe")
+    run = whole_run(du, [dict(title=one, arxiv="2611.32003", **ARXIV), dict(title=two, arxiv="2611.32004", **ARXIV)])
+    check("whole run: a paper like one that waits is queued with a hint, and the same paper is not queued again", run.added == []
+          and f'nearly the same title as the waiting "{one}" (IEEE RA-L 2026.11)' in run.queue and "2611.32003" not in run.queue)
+    reset()
+    tumbling = "Tumbling Magnetic Microrobots for Biomedical Applications", "A Tumbling Magnetic Microrobot System for Biomedical Applications"
+    check("titles: 'Microrobots' and 'Microrobot System' are different", not du.same_words(*map(du.norm_title, tumbling)))
+
+
+def model_checks(du, check, reset):
+    """A language model that answers badly costs the paper it was asked about; one that does not answer stops the judging."""
+    titles = [f"Deep reinforcement learning for magnetic microrobot {x}" for x in
+              ("motion in the stomach", "biopsy inside a tooth", "drug release near the retina", "tracking under the skin", "docking at a stent")]
+    papers = [dict(title=title, doi=f"10.1109/o.{n}", **JOURNAL) for n, title in enumerate(titles)]
+    good = json.dumps({"results": [{"id": "c1", "decision": "include", "section": "Control and Navigation", "reason": "ok"}]})
+    chat, refused = "I would rather not say.", RuntimeError("HTTP 400 from model.test: json_validate_failed")
+    down, late = RuntimeError("HTTP 500 from model.test"), RuntimeError("no time left for model.test")
+    for what, answers, asked, added in (
+            ("one reply without JSON", [good, chat, good, good, good], 5, 4),
+            ("one paper refused", [good, refused, good, good, good], 5, 4),
+            ("bad replies now and then", [chat, refused, good, chat, chat], 5, 1),
+            ("three bad replies in a row", [good, chat, refused, chat], 4, 1),
+            ("an error of the server", [good, down], 2, 1), ("no time left", [good, late], 2, 1)):
+        replies = iter(answers)
+
+        def model(prompt):
+            answer = next(replies)
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+
+        run = whole_run(du, papers, {p["doi"]: record(p["title"]) for p in papers}, model=model)
+        check(f"model: {what}: {asked} papers asked, {added} added, the others wait", (len(run.asked), len(run.added)) == (asked, added)
+              and sum(p["doi"] + ")" in run.queue for p in papers) == 5 - added and "language model" in run.report)
+        reset()
+
+
+def by_hand_checks(du, us, check, reset):
+    """What a person does to the files between two runs."""
+    names = ("rolling in a stomach model", "biopsy inside a tooth", "drug release near the retina", "tracking under the skin")
+    a, b, c, d = (f"Deep reinforcement learning for magnetic microrobot {x}" for x in names)
+    known = {f"10.1109/q.{n}": record(title) for n, title in enumerate((a, b, c, d))}
+    paper = {title: dict(title=title, doi=doi, **JOURNAL) for doi, title in zip(known, (a, b, c, d))}
+    methods_file = du.ROOT / "assets" / "methods.json"
+
+    def read(path):
+        return path.read_text(encoding="utf-8")
+
+    def judged(title, decision, **more):  # one paper from a results file that a person filled in
+        return cand(**{**paper[title], "kind": "new", "decision": decision, "section": "Control and Navigation", **more})
+
+    # --- decisions and section names typed by hand
+    du.NOTES.clear()
+    done = du.insert({"candidates": [judged(a, "Include ", section="control and navigation (41)"), judged(b, "EXCLUDE"), judged(c, "accept")]})
+    check("by hand: 'Include ' and 'EXCLUDE' count, and so does a section name with its number", [len(done[k]) for k in
+          ("added", "rejected", "queued")] == [1, 1, 0] and f"[{a}]" in read(du.README))
+    check("by hand: an unknown decision is reported, and the paper is not logged as rejected",
+          c not in read(du.PROCESSED) and any('"accept" is not a decision' in x for x in du.NOTES))
+    du.NOTES.clear()
+    du.insert({"candidates": [judged(a, "include")]})
+    check("by hand: including a listed paper changes nothing, and says so", read(du.README).count(f"[{a}]") == 1
+          and any("is in README.md already" in x for x in du.NOTES))
+    reset()
+    whole_run(du, [paper[a], paper[b]], known, verdict="maybe")
+    du.insert({"candidates": [judged(a, "include"), judged(b, "exclude")]})
+    check("by hand: papers that the bot has queued meanwhile leave the queue", f"[{a}]" in read(du.README)
+          and f"[{b}]" not in read(du.README) and a not in read(du.QUEUE) and b not in read(du.QUEUE))
+    reset()
+    whole_run(du, [dict(title=a, arxiv="2611.33001", **ARXIV)])
+    line = next(x for x in read(du.README).splitlines() if f"[{a}]" in x)
+    renamed = dict(title="Autonomous gastric journeys of a tiny helix", doi="10.1109/q.5", arxiv="2611.33001", **JOURNAL)
+    queue = whole_run(du, [renamed], {"10.1109/q.5": record(renamed["title"])}).queue
+    want = f"- [{renamed['title']}](https://doi.org/10.1109/q.5) - IEEE RA-L 2026.11. [arXiv](https://arxiv.org/abs/2611.33001)"
+    du.insert({"candidates": [cand(**dict(renamed, decision="upgrade", maybe_upgrade_of=line))]})
+    check("by hand: 'upgrade' accepts a possible published version, and answers the question in the queue", want in queue.splitlines()
+          and want in read(du.README).splitlines() and line not in read(du.README) and "10.1109/q.5" not in read(du.QUEUE))
+    reset()
+    whole_run(du, [paper[c]], known, verdict="maybe")
+    du.insert({"candidates": [judged(c, "include", section="Controls")]})
+    check("by hand: a section that does not exist keeps the paper in the queue", read(du.QUEUE).count(f"[{c}]") == 1
+          and f"[{c}]" not in read(du.README))
+    reset()
+    results = du.ROOT / "results.json"
+    results.write_text(json.dumps({"date": "", "days": 10, "sources": {}, "papers_seen": 1, "candidates": [judged(a, "include")]}), encoding="utf-8-sig")
+    du.main(["insert", str(results)])
+    check("by hand: a results file saved by Windows PowerShell (with a byte order mark) works", f"[{a}]" in read(du.README))
+    reset()
+
+    # --- a waiting paper copied into README: a star as its bullet, at the wrong place, the counts not refreshed
+    def numbers():
+        text = read(du.README)
+        return [int(re.search(p, text, re.M)[1]) for p in (r"^> (\d+) core", r"^- \[Control and Navigation\]\(\S+ \((\d+)\)", r"^\| 2026\*? *\| *(\d+)")]
+
+    whole_run(du, [paper[a]], known, verdict="maybe")
+    line, before = next(x for x in read(du.QUEUE).splitlines() if x.startswith(f"- [{a}]")), numbers()
+    lines = read(du.README).splitlines()
+    heading = lines.index("## Control and Navigation")
+    last = max(i for i, x in enumerate(lines[:next(i for i, x in enumerate(lines) if i > heading and x.startswith("## "))]) if x.startswith("- ["))
+    lines.insert(last + 1, "* " + line[2:])
+    du.README.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    run = whole_run(du, [dict(paper[a], doi="", arxiv="2611.33002")], known)  # the same paper turns up on arXiv
+    check("by hand: a paper typed into README is sorted and counted by the next run", run.problems == [] and line in read(du.README).splitlines()
+          and numbers() == [n + 1 for n in before] and "2611.33002" not in read(du.README))
+    check("by hand: and it leaves the queue", a not in run.queue and "not in order" in run.report)
+    after = read(du.README)
+    check("by hand: the run after that changes nothing", whole_run(du, [], known).notes == [] and read(du.README) == after)
+    du.README.write_text(after.replace(line + "\n", ""), encoding="utf-8")
+    whole_run(du, [], known)
+    check("by hand: a paper taken out of README is no longer counted", numbers() == before)
+    lines = read(du.README).splitlines()
+    oldest = next(i for i, x in enumerate(lines) if x.startswith("## Locomotion")) - 2  # the last entry of the section before it
+    year = int(re.search(r" - .+? (\d{4})(?:\.\d\d)?\.", lines[oldest])[1])
+
+    def in_table(y):
+        return int(re.search(rf"^\| {y}\*? *\| *(\d+)", read(du.README), re.M)[1])
+
+    counts = in_table(year), in_table(year - 1)
+    lines[oldest] = re.sub(rf" {year}(?=(?:\.\d\d)?\.)", f" {year - 1}", lines[oldest])
+    du.README.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    whole_run(du, [], known)
+    check("by hand: a corrected year reaches the numbers table", (in_table(year), in_table(year - 1)) == (counts[0] - 1, counts[1] + 1))
+    reset()
+
+    # --- wherever in its section a person puts an entry, with or without its bullet, note and blank lines
+    entries = [f"- [{x}](https://doi.org/10.1/{x}) - {label}." for x, label in (("a", "X 2026.05"), ("b", "IROS 2026"), ("c", "X 2025.01"))]
+    section, typed = ["## Some Section", "", "*Its description.*", "", *entries, "", "---", "", "## Next", "", "Text."], "[new](https://doi.org/10.1/n) - X 2026.01."
+    want, wrong = section[:5] + [f"- {typed}"] + section[5:], []
+    for bullet, at, above, below, note in itertools.product(("- ", "* ", "+ ", " - ", ""), range(1, 9), ([], [""]), ([], [""]), (
+            [], ["  - Found 2026-12-20 in arXiv. Suggested: Some Section. Why: ok (keyword rules)"])):
+        lines = section[:at] + above + [bullet + typed] + note + below + section[at:]
+        us.tidy(lines)
+        if lines != want:
+            wrong.append((bullet, at, above, below, note))
+    check("by hand: an entry may be typed anywhere in its section", wrong == [])
+    lines = section[:4] + [entries[2], "  - A remark.", "- [Cannot be read](https://doi.org/10.1/x), 2026", entries[0], entries[1], ""]
+    us.tidy(lines)
+    check("by hand: a remark moves with its entry, and an entry that cannot be read keeps its place", lines == section[:4] + [
+        entries[0], "- [Cannot be read](https://doi.org/10.1/x), 2026", entries[1], entries[2], "  - A remark.", ""])
+    for name, text in (("the README", read(du.README)), ("a section with a line in italics below it", "\n".join(section[:8] + ["*See also this.*", ""]))):
+        lines = text.splitlines()
+        us.tidy(lines)
+        check(f"by hand: {name} stays as it is when it is in order", lines == text.splitlines())
+
+    # --- a mistake that the bot cannot correct is reported, but does not hold up the updates
+    wrong, earlier = "- [A Paper Typed by Hand](https://doi.org/10.1109/q.9), IEEE RA-L 2026.05.", du.ROOT / "before.md"
+    text = read(du.README).replace("## Control and Navigation\n", f"## Control and Navigation\n\n{wrong}\n").replace(
+        "\n\n## Locomotion", f"\n{wrong.replace('q.9', 'q.7')}\n\n## Locomotion")  # one at the top, one at the end
+    du.README.write_text(text, encoding="utf-8")
+    earlier.write_text(text, encoding="utf-8")
+
+    def exit_code(*args):
+        try:
+            du.main(["check", *args])
+        except SystemExit as e:
+            return e.code
+
+    run = whole_run(du, [paper[b]], known)
+    check("by hand: a wrong line does not hold up the update", len(run.added) == 1 and exit_code("--before", str(earlier)) == 0)
+    check("by hand: it is reported, and the plain check fails", run.report.count("README.md, line") == 2 and exit_code() == 1)
+    typed = dict(title=c, doi="10.1109/q.9", **JOURNAL)
+    run = whole_run(du, [typed], {"10.1109/q.9": record(c)})
+    done = du.insert({"candidates": [cand(**dict(typed, kind="new", decision="include", section="Control and Navigation"))]})
+    check("by hand: the paper on a line that cannot be read is not new", not run.added and "changed nothing" not in run.report)
+    check("by hand: nor is it when a person judges it", not done["added"] and f"[{c}]" not in read(du.README))
+    du.README.write_text(read(du.README).replace(wrong, f"{wrong}\n* {wrong[2:].replace('Typed', 'Written')}"), encoding="utf-8")
+    check("check: a new mistake still stops the update, also in a line with a star", exit_code("--before", str(earlier)) == 1)
+    reset()
+
+    # --- remarks in NEW_PAPERS.md stay with their papers
+    whole_run(du, [paper[a], paper[b]], known, verdict="maybe")
+    text = read(du.QUEUE)
+    found = {t: next(x for x in text.splitlines() if x.startswith(f"- [{t}]")) for t in (a, b)}
+    notes = {t: text.splitlines()[text.splitlines().index(x) + 1] for t, x in found.items()}
+    head = text.partition("\n### ")[0]
+    du.QUEUE.write_text(f"{head}\n### Control and Navigation\n\nAsk the lab first.\n\n{found[a]}\n{notes[a]}\n  - Read it: strong results.\n"
+                        f"    See figure 3.\n\nIts code is promised for spring.\n{notes[b]}\n* {found[b][2:]}\nNot sure.\n", encoding="utf-8")
+    whole_run(du, [paper[c]], known, verdict="maybe")
+    body = read(du.QUEUE).partition("\n### ")[2]
+    check("queue: remarks stay under their paper or at the top of the section, a note without its paper goes", body.startswith(
+        "Control and Navigation\n\nAsk the lab first.\n\n") and f"{found[a]}\n{notes[a]}\n  - Read it: strong results.\n    See figure 3.\n"
+        "\nIts code is promised for spring.\n" in body and f"{found[b]}\nNot sure.\n" in body and body.count(notes[b]) == body.count(notes[a]))
+    check("queue: a paper typed with a star is a paper", {f"doi:{doi}" for doi in ("10.1109/q.0", "10.1109/q.1", "10.1109/q.2")}
+          <= {k for e in du.list_entries(du.QUEUE) for k in e["ids"]})
+    reset()
+
+    # --- lines typed into the log
+    text = read(du.PROCESSED)
+    for typed in (f"2026-11-24 exclude 10.1109/Q.0 {a}", "2026-11-24  exclude  https://doi.org/10.1109/q.0", "exclude 10.1109/q.0", "10.1109/q.0",
+                  "2026-11-24\texclude\t10.1109/q.0", f"2026-11-24 exclude {a}", f"exclude {a}", a, "2026-11-24  exclude  10.1109/q.8,10.1109/q.0"):
+        du.PROCESSED.write_text(f"{text}{typed}\n", encoding="utf-8")
+        check(f"log: '{typed[:62]}' blocks its paper, and no other", whole_run(du, [paper[a], paper[b]], known).added ==
+              [f"- [{b}](https://doi.org/10.1109/q.1) - IEEE RA-L 2026.11."])
+        reset()
+    du.PROCESSED.write_text(f"{text}exclude https://arxiv.org/abs/2611.33003v2 {d}\n", encoding="utf-8")
+    check("log: a link to arXiv counts", "arxiv:2611.33003" in du.load_processed()[0])
+    reset()
+
+    # --- the methods file after an edit in Windows Notepad or PowerShell, and after a typo
+    tags = read(methods_file)
+    methods_file.write_text(tags, encoding="utf-8-sig")
+    whole_run(du, [paper[a]], known)
+    check("methods: a byte order mark does not wipe the file", json.loads(read(methods_file)).items() > json.loads(tags).items())
+    reset()
+    methods_file.write_text(tags.replace(",", ";", 1), encoding="utf-8")
+    run = whole_run(du, [paper[a]], known)
+    check("methods: a file with a typo is left alone and reported", read(methods_file) == tags.replace(",", ";", 1) and len(run.added) == 1
+          and "methods.json cannot be read" in run.report and exit_code() == 1)
+    reset()
+
+    # --- a server that breaks off its error page
+    class CutOff(io.BytesIO):
+        def read(self, *args):
+            raise IncompleteRead(b"")
+
+    def urlopen(req, timeout):
+        raise urllib.error.HTTPError(req.full_url, 404, "Not Found", {}, CutOff())
+
+    real, urllib.request.urlopen = urllib.request.urlopen, urlopen
+    try:
+        du.http("https://broken.test/")
+        said = ""
+    except Exception as e:
+        said = f"{type(e).__name__}: {e}"
+    finally:
+        urllib.request.urlopen = real
+    check("http: an error page that breaks off is still that error", said.startswith("RuntimeError: HTTP 404"))
 
 
 def slow_day_checks(du, check, reset):
@@ -928,8 +1363,8 @@ def slow_day_checks(du, check, reset):
     check("time limit: a request may not outlast it, and none is sent after it", refused and len(waits) == 1 and 0 < waits[0] <= 5)
 
     # --- Crossref refuses one look-up: the others still count
-    drl = "Deep reinforcement learning for magnetic microrobot"
-    pair = {f"10.1109/n.{n}": f"{drl} {x}" for n, x in enumerate(("steering in the inner ear", "biopsy of a lung nodule"))}
+    pair = {"10.1109/n.0": "Deep reinforcement learning for magnetic microrobot steering in the inner ear",
+            "10.1109/n.1": "Neural network tracking of nanorobots in blood vessels"}
     whole_run(du, [dict(title=title, arxiv=f"2611.4000{n}", **ARXIV) for n, title in enumerate(pair.values())])
     run = whole_run(du, [], {doi: record(title) for doi, title in pair.items()}, refused=[pair["10.1109/n.0"]])
     check("whole run: one refused look-up does not hide the others", len(run.added) == 1 and "10.1109/n.1" in run.added[0]

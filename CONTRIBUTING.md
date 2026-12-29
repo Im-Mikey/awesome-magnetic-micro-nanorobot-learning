@@ -61,7 +61,7 @@ This is the style [awesome-lint](https://github.com/sindresorhus/awesome-lint) c
 
 ## For maintainers
 
-After adding entries by hand, refresh the paper counts, the numbers in Contents, the two charts and the numbers table:
+After adding entries by hand, run this. It sorts every section newest first, and refreshes the paper counts, the numbers in Contents, the two charts and the numbers table:
 
 ```bash
 python scripts/update_stats.py
@@ -82,19 +82,19 @@ python scripts/test_scripts.py
 1. **Search.** It looks for recent papers in arXiv, OpenAlex, Crossref, PubMed and Semantic Scholar. The default look-back is 10 days. It is longer for indexes that pick up papers late: 45 days for OpenAlex, and 240 days for conference papers, whose DOIs appear months after the meeting. OpenAlex and Crossref index journals and conferences from all major publishers, so no publisher needs a search of its own. It also looks up every preprint on the list by title, which finds published versions however old they are. Every step has a time limit, so one slow source cannot stop the rest.
 2. **Filter.** It drops papers that are already listed, queued or judged. It also drops papers that fail a keyword filter, which needs both a small robot or magnetic actuation system and a learning method. On the papers already in this list, the filter keeps about 93%. The filter is looser when a working language model is set up, because the model weeds out the extra noise.
 3. **Judge.** It judges the rest against [`scripts/curation_guide.md`](scripts/curation_guide.md), one paper per request.
-   - A paper goes straight into README only if the model accepts it and the strict keyword filter agrees. Otherwise it waits in NEW_PAPERS.md.
+   - A paper goes straight into README only if the model accepts it and the strict keyword filter agrees. A paper the model rejects is only logged. All others wait in NEW_PAPERS.md.
    - After any change, the counts, the two charts and the numbers table are refreshed.
-4. **Update preprints.** When a listed arXiv or bioRxiv preprint gets a journal or conference version with the same or nearly the same title, the entry is switched to that version, even if the new abstract would not pass the filter. When the wording differs, or arXiv gives a DOI whose title is different, the paper waits in NEW_PAPERS.md instead. So does a new paper whose title is only a word away from one on the list, unless the two have different publisher DOIs or different arXiv IDs.
-5. **Check, log and push.** Before it commits, `python scripts/daily_update.py check` confirms that every entry:
+4. **Update preprints.** When a listed arXiv or bioRxiv preprint gets a journal or conference version with the same or nearly the same title, the entry is switched to that version, even if the new abstract would not pass the filter. When the wording differs, or arXiv gives a DOI whose title is different, the paper waits in NEW_PAPERS.md instead. So does a new paper whose title is only a word away from one on the list, unless the two have different publisher DOIs or different arXiv IDs. A published paper whose title is at least 75% alike to a listed preprint also waits, because titles often change on publication. Physical Review papers are listed when they are accepted, and their month is corrected when they come out.
+5. **Check, log and push.** Every run also sorts the sections and corrects the counts, in case someone added an entry by hand. Before it commits, `python scripts/daily_update.py check` confirms that every entry:
    - can be read;
    - is in newest-first order;
    - is listed only once;
-   - is not dated in the future;
+   - is not dated in the future, apart from meetings early next year;
    - ends with 🌟 exactly when it has a `[code]` link.
 
    A paper that would break the check waits in NEW_PAPERS.md, so it cannot hold up the others. If Crossref cannot be read, new papers are left for a later run rather than listed with unverified details.
 
-   If the check still fails, the run stops without committing. Otherwise every judged paper is logged in [`scripts/processed_ids.txt`](scripts/processed_ids.txt) and the result is pushed.
+   If the update itself broke the list, the run stops without committing. Otherwise every judged paper is logged in [`scripts/processed_ids.txt`](scripts/processed_ids.txt) and the result is pushed. A mistake that was already there, such as an entry typed in the wrong format, does not hold the update up. The run is then marked as failed, and its log names the line.
 
 Every run also moves the date on the "last checked" badge next to the title. So the README shows that the bot is still running on days with nothing new, which end in a small commit called "Daily check, nothing new". The "Last updated" line under the title shows when the list itself last changed.
 
@@ -115,8 +115,9 @@ Free tiers change over time. If the model calls fail, the run still finishes, th
 
 **Reviewing.** Check [NEW_PAPERS.md](NEW_PAPERS.md) now and then.
 
-- To accept a paper, move its line into the matching section of README.md, delete the note under it, and run `python scripts/update_stats.py`.
-- To reject a paper, delete its line.
+- To accept a paper, move its line into the matching section of README.md and delete the note under it. Any place in the section will do: the next daily update sorts the list and corrects the counts. Run `python scripts/update_stats.py` to do that at once.
+- To accept the published version of a listed preprint, put its line in place of the preprint's line and delete the note.
+- To reject a paper, delete its line and the note under it.
 - To block a paper for good, add it to `scripts/processed_ids.txt`. The header at the top of that file shows the format.
 
 **Running by hand.** On GitHub, open Actions → Daily paper update → Run workflow. Enter a larger "days" value to look further back, for example after a break. Locally:

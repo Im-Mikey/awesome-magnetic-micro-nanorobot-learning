@@ -4,10 +4,10 @@
 #   include  added to README.md
 #   maybe    queued in NEW_PAPERS.md
 #   upgrade  README entry switched to its published version
-#   exclude  out of scope
+#   exclude  not added: out of scope, a second copy, or not a paper (a correction, a dataset, ...)
 # To block a paper for good, add a line by hand, for example:
 # 2026-11-24  exclude  10.1234/abcd.5678  Title of the paper
-# Separate the columns with a tab or two spaces. A bare DOI or arXiv ID is enough in the third column.
+# A DOI or arXiv ID is enough, with or without the rest of the line. The title also blocks other versions of the paper.
 # "claimed-doi" marks a DOI that is linked to a listed preprint with another title. The DOI itself is not blocked.
 2026-11-23	include	doi:10.22099/iar.2026.54562.1720	Magnetic microrobot navigation in a two-dimensional environment for gene delivery using natural language processing
 2026-11-23	exclude	arxiv:2610.29394	Data-Driven Localization of Magneto-Mechanical Resonators from Time Signals

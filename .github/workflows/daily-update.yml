@@ -48,7 +48,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for attempt in 1 2; do
-            python3 scripts/daily_update.py check  # stops here if README.md would be left inconsistent
+            git show HEAD:README.md > "$RUNNER_TEMP/before.md"
+            # stops here if the update broke README.md; a mistake that was in it before does not hold the update up
+            python3 scripts/daily_update.py check --before "$RUNNER_TEMP/before.md"
             git add -A
             if git diff --cached --quiet; then
               echo "Nothing new today."
@@ -68,6 +70,9 @@ jobs:
             python3 scripts/daily_update.py run --days "$DAYS" \
               --summary "$RUNNER_TEMP/summary.md" --commit-msg "$RUNNER_TEMP/commit.txt"
           done
+
+      - name: Check the whole list
+        run: python3 scripts/daily_update.py check  # the update is out; this marks the run as failed if README.md has a mistake
 
       - name: Show the report on the run page
         if: always()

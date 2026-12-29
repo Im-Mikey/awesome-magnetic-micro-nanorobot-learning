@@ -1,8 +1,9 @@
 # New Papers Awaiting Review
 
-Candidates that the [daily update](.github/workflows/daily-update.yml) found but did not add to the list by itself. When a language model judges the papers, only the ones it is unsure about wait here. With keyword rules alone, every candidate waits here.
+Candidates that the [daily update](.github/workflows/daily-update.yml) found but did not add to the list by itself. The note under each one says why. Usually the language model was unsure about it, or its title is close to that of another paper. When no language model is available, every candidate waits here.
 
-- **To accept a paper,** move its entry line (the one starting with `- [`) into the suggested section of [README.md](README.md), delete the indented note under it, then run `python scripts/update_stats.py`.
+- **To accept a paper,** move its entry line (the one starting with `- [`) into the suggested section of [README.md](README.md) and delete the note under it. Any place in the section will do, because the next daily update sorts the list and corrects the counts. To do that at once, run `python scripts/update_stats.py`.
+- **To accept the published version of a listed preprint,** put its entry line in place of the preprint's line, and delete the note.
 - **To reject a paper,** delete the entry and its note.
 
 Either way the paper will not come back, because every paper the bot has looked at is logged in [scripts/processed_ids.txt](scripts/processed_ids.txt).

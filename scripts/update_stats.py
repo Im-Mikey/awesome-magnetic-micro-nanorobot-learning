@@ -1,11 +1,12 @@
-"""Refresh the paper counts, the charts and the numbers table from README.md.
+"""Put the entries of README.md in order and refresh the paper counts, the charts and the numbers table.
 
 Run from the repository root after adding papers:
 
     python scripts/update_stats.py
 
-It counts every list entry in README.md (lines such as "- [Title](link) - Venue YYYY.MM. ...",
-with 🌟 at the end when the code is public), splits them into core sections and "Related:" sections, then rewrites:
+It sorts the entries of every section newest first, so a new one can be typed anywhere in its section. Then it counts
+them (lines such as "- [Title](link) - Venue YYYY.MM. ...", with 🌟 at the end when the code is public), splits them
+into core sections and "Related:" sections, and rewrites:
 - the "> N core papers + ..." line and the per-section counts in Contents;
 - assets/paper_growth*.svg, papers per year;
 - assets/learning_methods*.svg, papers per year by learning method;
@@ -22,6 +23,7 @@ import json
 import math
 import pathlib
 import re
+import sys
 from collections import Counter, defaultdict
 from xml.sax.saxutils import escape
 
@@ -30,9 +32,12 @@ README = ROOT / "README.md"
 ASSETS = ROOT / "assets"
 METHODS_FILE = ASSETS / "methods.json"
 
-ENTRY = re.compile(r"^- \[[^\]]+\]\(\S+?\) - .+? (\d{4})(?:\.\d{2})?\.( .*)?$")
+ENTRY = re.compile(r"^- \[[^\]]+\]\(\S+?\) - .+? (?P<year>\d{4})(?:\.(?P<month>\d{2}))?\.(?P<rest> .*)?$")
+BULLET = re.compile(r"^\s*(?:[*+-]\s+)?(?=\[)")  # "* [", "+ [" and " - [" look like "- [" on GitHub; "[" lacks its bullet
+QUEUE_NOTE = re.compile(r"\s+- (?:Found|Queued again on) \d{4}-\d\d-\d\d")  # the note under a paper in NEW_PAPERS.md
 STATS = re.compile(r"^> \d+ core papers \+ \d+ related papers, \d+ with open-source code(?: \(\d+%\))?\. "
                    r"Last updated: .*$")
+YEAR_ROW = re.compile(r"^\| (\d{4})\*? *\| *(\d+) *\| *(\d+) *\|")  # year, core, related in the numbers table
 TOC = re.compile(r"^(?P<head>- \[(?P<name>[^\]]+)\]\(#[^)]+\) )\(\d+\)$")
 # The "last checked" badge next to the title, in the flat shields.io style (shields.io is CC0). It is
 # drawn here and kept in assets/ because GitHub's image proxy often fails to fetch new images from
@@ -107,10 +112,15 @@ def classify_method(title, abstract=""):
 
 
 def load_methods():
+    """{paper ID: method}, or None when the file cannot be read, for example after a typo. Nothing may overwrite it
+    then: some methods in it were corrected by hand."""
     try:
-        return json.loads(METHODS_FILE.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        methods = json.loads(METHODS_FILE.read_text(encoding="utf-8-sig"))
+    except FileNotFoundError:
         return {}
+    except (OSError, ValueError):
+        return None
+    return methods if isinstance(methods, dict) else None
 
 
 def save_methods(methods):
@@ -137,15 +147,61 @@ def parse(lines, methods=None):
         m = ENTRY.match(line)
         if not m:
             continue
-        year = int(m.group(1))
+        year = int(m["year"])
         (rel if related else core)[year] += 1
-        n_code += (m.group(2) or "").rstrip().endswith("🌟")
+        n_code += (m["rest"] or "").rstrip().endswith("🌟")
         method = next((methods[k] for k in entry_keys(line) if methods.get(k) in SHORT_LABEL), None)
         if method is None:
             t = TITLE_RE.match(line)
             method = classify_method(t.group(1) if t else line)
         by_method[year][method] += 1
     return core, rel, by_method, n_code
+
+
+def tidy(lines):
+    """Undo what easily goes wrong when a person adds an entry, in place. The entries of a section start with "- ",
+    follow its description without blank lines or notes from NEW_PAPERS.md between them, and are sorted newest first.
+    A conference paper has no month, so it goes below the others of its year. Entries with the same date keep their
+    order, and an entry that cannot be read keeps its place. Lines below an entry move with it."""
+    def date(item):
+        m = ENTRY.match(item[0])
+        return int(m["year"]), int(m["month"] or 0)
+
+    heads = [i for i, line in enumerate(lines) if line.startswith(("## ", "#### "))]
+    for start, end in reversed(list(zip(heads, heads[1:] + [len(lines)]))):
+        intro, items, rest = [], [], []  # rest: the lines since the latest entry
+        for line in lines[start + 1:end]:
+            entry = BULLET.sub("- ", line)
+            if ENTRY.match(entry) or re.match(r"[*+-] ", line):
+                (items[-1] if items else intro).extend(x for x in rest if x.strip())
+                rest = []
+                items.append([entry if ENTRY.match(entry) else line])
+            elif re.match(r"\*[^*\s].*\*$", line) and not any(x.startswith("*") for x in intro):
+                intro.append(line)  # the description
+            elif items and re.match(r"\s+\S", line):
+                items[-1] += [] if QUEUE_NOTE.match(line) else [line]
+            else:
+                rest.append(line)
+        readable = [item for item in items if ENTRY.match(item[0])]
+        if readable:
+            newest = iter(sorted(readable, key=date, reverse=True))
+            while rest and not rest[0].strip():
+                del rest[0]
+            lines[start + 1:end] = ([""] + [x for line in intro for x in (line, "")]
+                                    + [x for item in items for x in (next(newest) if ENTRY.match(item[0]) else item)]
+                                    + [""] + rest)
+
+
+def numbers_fit(lines):
+    """Do the counts under the title, in Contents and in the numbers table match the entries? They do not after
+    someone added, removed or replaced an entry without running this script."""
+    core, rel, _, n_code = parse(lines)
+    counts = section_counts(lines)
+    total = f"> {sum(core.values())} core papers + {sum(rel.values())} related papers, {n_code} with "
+    return (all(line.startswith(total) for line in lines if STATS.match(line))
+            and all(line.endswith(f"({counts[m['name']]})") for line, m in ((x, TOC.match(x)) for x in lines)
+                    if m and m["name"] in counts)
+            and all((core[int(m[1])], rel[int(m[1])]) == (int(m[2]), int(m[3])) for m in map(YEAR_ROW.match, lines) if m))
 
 
 def section_counts(lines):
@@ -229,7 +285,7 @@ def stacked_chart(series, years, theme, title, aria, note, footnote="", right=16
             if i == len(years) - 1:
                 last_segments.append((label, colour, c, (sy(base) + sy(base + c)) / 2))
             base += c
-        label = f"{yr}*" if (note and yr == years[-1]) else str(yr)
+        label = f"{yr}*" if note.startswith(str(yr)) else str(yr)
         o.append(f'<text x="{cx:.1f}" y="{top + ph + 18}" text-anchor="middle" font-family="{FONT}" '
                  f'font-size="11" fill="{t["muted"]}">{label}</text>')
         if i in (peak, len(years) - 1) and totals[i]:
@@ -262,7 +318,7 @@ def stacked_chart(series, years, theme, title, aria, note, footnote="", right=16
 
 def stats_table(core, rel, by_method, years, note):
     header = ["Year", "Core", "Related"] + [LONG_LABEL[k] for k in STACK]
-    body = [[f"{y}{'*' if note and y == years[-1] else ''}", str(core[y]), str(rel[y])]
+    body = [[f"{y}{'*' if note.startswith(str(y)) else ''}", str(core[y]), str(rel[y])]
             + [str(by_method[y][k]) for k in STACK] for y in reversed(years)]
     body.append(["**Total**", f"**{sum(core.values())}**", f"**{sum(rel.values())}**"]
                 + [f"**{sum(by_method[y][k] for y in years)}**" for k in STACK])
@@ -292,10 +348,15 @@ def write_checked_badge(day):
 
 def main():
     lines = README.read_text(encoding="utf-8").splitlines()
-    core, rel, by_method, n_code = parse(lines, load_methods())
+    tidy(lines)
+    recorded = load_methods()
+    if recorded is None:
+        print("assets/methods.json cannot be read, so the methods below come from the titles alone. Correct the file, "
+              "then run this again.", file=sys.stderr)
+    core, rel, by_method, n_code = parse(lines, recorded)
     today = datetime.date.today()
     years = list(range(min(core | rel), max(core | rel) + 1))
-    note = f"{today.year} counts run to {today:%B}" if years[-1] == today.year else ""
+    note = f"{today.year} counts run to {today:%B}" if today.year in years else ""
 
     ASSETS.mkdir(exist_ok=True)
     for theme, suffix in (("light", ""), ("dark", "_dark")):
