@@ -149,9 +149,9 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 
 - [Machine-intelligent multimodal algebot for intracavitary chemotherapy](https://doi.org/10.1038/s41565-026-02195-0) - Nature Nanotechnology 2026.06.
 - [Reinforcement Learning-Controlled Magnetic Colloid for Micro-cargo Transport](https://doi.org/10.1021/acsami.6c02429) - ACS AMI 2026.05.
-- [Context-Aware Adaptive Shared Control for Magnetically-Driven Bimanual Dexterous Micromanipulation](https://arxiv.org/abs/2603.14388) - arXiv 2026.03.
 - [Hierarchical Multimodal Motion Control of Magnetic Pivot-Walking Millirobotic-Grippers for Autonomous Target Acquisition in Complex Terrains](https://doi.org/10.1109/TRO.2026.3675526) - IEEE T-RO 2026.03.
 - [Residual RL–MPC for Robust Microrobotic Cell Pushing Under Time-Varying Flow](https://doi.org/10.1109/iros61738.2026.11777596) - IROS 2026. [arXiv](https://arxiv.org/abs/2603.05448)
+- [Context-Aware Adaptive Shared Control for Magnetically-Driven Bimanual Dexterous Micromanipulation](https://doi.org/10.1109/iros61738.2026.11776345) - IROS 2026. [arXiv](https://arxiv.org/abs/2603.14388)
 - [Temporal Logic-Guided DQN for Object Delivery and Transportation Using Magnetic Microrobots With Local Control](https://doi.org/10.1109/LRA.2025.3560879) - IEEE RA-L 2025.04.
 - [Efficient Model Learning and Adaptive Tracking Control of Magnetic Micro-Robots for Non-Contact Manipulation](https://doi.org/10.1109/ICRA57147.2024.10610098) - ICRA 2024.
 
@@ -365,14 +365,14 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 - [Transformer-based robotic ultrasound 3D tracking for capsule robot in GI tract](https://doi.org/10.1007/s11548-025-03445-7) - IJCARS 2025.06.
 - [Theoretical Data-Driven MobilePosenet: Lightweight Neural Network for Accurate Calibration-Free 5-DOF Magnet Localization](https://doi.org/10.1109/tim.2025.3575965) - IEEE T-IM 2025.06. [arXiv](https://arxiv.org/abs/2501.02809)
 - [LSTM-Based Modeling and Reinforcement Learning Control of a Magnetically Actuated Catheter](https://arxiv.org/abs/2512.21063) - ICRoM 2025.
-- [Exploring Stiffness Gradient Effects in Magnetically Induced Metamorphic Materials via Continuum Simulation and Validation](https://arxiv.org/abs/2508.01810) - IROS 2025.
 - [Deep Reinforcement Learning-Based Levitation Control of Wireless Capsule Endoscope by Robotically Driven Permanent Magnet](https://doi.org/10.1109/IROS60139.2025.11246499) - IROS 2025.
-- [CapsDT: Diffusion-Transformer for Capsule Robot Manipulation](https://arxiv.org/abs/2506.16263) - IROS 2025.
 - [Magnetic Capsule Trajectory Planning Method Based on Improved Dueling DQN](https://doi.org/10.1007/978-981-92-3078-5_7) - ICBSR 2025.
+- [Exploring Stiffness Gradient Effects in Magnetically Induced Metamorphic Materials via Continuum Simulation and Validation](https://doi.org/10.1109/iros60139.2025.11246208) - IROS 2025. [arXiv](https://arxiv.org/abs/2508.01810)
+- [CapsDT: Diffusion-Transformer for Capsule Robot Manipulation](https://doi.org/10.1109/iros60139.2025.11246890) - IROS 2025. [arXiv](https://arxiv.org/abs/2506.16263)
 - [Data-Driven Navigation of Ferromagnetic Soft Continuum Robots Based on Machine Learning](https://doi.org/10.1002/aisy.202200167) - Advanced Intelligent Systems 2023.01.
 - [Capsule robot pose and mechanism state detection in ultrasound using attention-based hierarchical deep learning](https://doi.org/10.1038/s41598-022-25572-w) - Scientific Reports 2022.12.
 - [Control of Magnetic Surgical Robots With Model-Based Simulators and Reinforcement Learning](https://doi.org/10.1109/TMRB.2022.3214426) - IEEE T-MRB 2022.10.
-- [Deep Reinforcement Learning-Based Control for Stomach Coverage Scanning of Wireless Capsule Endoscopy](https://arxiv.org/abs/2305.10955) - ROBIO 2022.
+- [Deep Reinforcement Learning-Based Control for Stomach Coverage Scanning of Wireless Capsule Endoscopy](https://doi.org/10.1109/robio55434.2022.10012018) - ROBIO 2022. [arXiv](https://arxiv.org/abs/2305.10955)
 - [Evolutionary design of magnetic soft continuum robots](https://doi.org/10.1073/pnas.2021922118) - PNAS 2021.05.
 - [A Recurrent Neural-Network-Based Real-Time Dynamic Model for Soft Continuum Manipulators](https://doi.org/10.3389/frobt.2021.631303) - Frontiers in Robotics and AI 2021.03.
 - [Reinforcement Learning Control of A Novel Magnetic Actuated Flexible-joint Robotic Camera System for Single Incision Laparoscopic Surgery](https://doi.org/10.1109/ICRA48506.2021.9560927) - ICRA 2021.

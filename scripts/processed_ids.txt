@@ -139,3 +139,7 @@
 2026-12-26	exclude	arxiv:2609.12160;doi:10.1103/dkjp-dpwf	Collective behavior of intelligent active brownian particles in the presence of a static obstacle
 2026-12-28	exclude	doi:10.1002/adma.76255;pmid:43242484	Programming Living Microrobots: Synthetic Gene Circuits and Modular Assembly for Intelligent Biomedical Microsystems
 2026-12-29	maybe	doi:10.63713/nib527	Smart Nanorobots for Selective Cancer Elimination: The Next Generation of Therapeutic Precision: A conceptual study
+2026-12-29	upgrade	doi:10.1109/iros61738.2026.11776345	Context-Aware Adaptive Shared Control for Magnetically-Driven Bimanual Dexterous Micromanipulation
+2026-12-29	upgrade	doi:10.1109/iros60139.2025.11246208	Exploring Stiffness Gradient Effects in Magnetically Induced Metamorphic Materials via Continuum Simulation and Validation
+2026-12-29	upgrade	doi:10.1109/iros60139.2025.11246890	CapsDT: Diffusion-Transformer for Capsule Robot Manipulation
+2026-12-29	upgrade	doi:10.1109/robio55434.2022.10012018	Deep Reinforcement Learning-Based Control for Stomach Coverage Scanning of Wireless Capsule Endoscopy
