@@ -143,3 +143,4 @@
 2026-12-29	upgrade	doi:10.1109/iros60139.2025.11246208	Exploring Stiffness Gradient Effects in Magnetically Induced Metamorphic Materials via Continuum Simulation and Validation
 2026-12-29	upgrade	doi:10.1109/iros60139.2025.11246890	CapsDT: Diffusion-Transformer for Capsule Robot Manipulation
 2026-12-29	upgrade	doi:10.1109/robio55434.2022.10012018	Deep Reinforcement Learning-Based Control for Stomach Coverage Scanning of Wireless Capsule Endoscopy
+2026-12-29	exclude	doi:10.1002/adrr.202600008	Reinforcement Learning of Giant Swing Motions for a Life-Sized Dual-Arm Robot
