@@ -6,7 +6,7 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 
 **Daily updates.** A [free bot](.github/workflows/daily-update.yml) searches arXiv, OpenAlex, Crossref, PubMed and Semantic Scholar every day. Between them these sources index journals and conferences from all major publishers, including IEEE, Springer Nature, Wiley, Elsevier, ACS, RSC and MDPI. Papers the bot is unsure about wait for review in [NEW_PAPERS.md](NEW_PAPERS.md). Keyword search still misses some papers, so suggestions are welcome.
 
-> 154 core papers + 83 related papers, 18 with open-source code (8%). Last updated: 2026-12-25.
+> 154 core papers + 83 related papers, 18 with open-source code (8%). Last updated: 2026-12-29.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/paper_growth_dark.svg">
@@ -25,17 +25,17 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 
 | Year      |    Core | Related | RL & imitation learning | Deep learning | Language & foundation models | Other ML & optimisation |
 | --------- | ------: | ------: | ----------------------: | ------------: | ---------------------------: | ----------------------: |
-| 2026*     |      63 |      22 |                      35 |            25 |                            5 |                      20 |
-| 2025      |      29 |      24 |                      26 |            16 |                            2 |                       9 |
-| 2024      |      24 |       7 |                       8 |            12 |                            0 |                      11 |
+| 2026*     |      63 |      22 |                      38 |            26 |                            5 |                      16 |
+| 2025      |      29 |      24 |                      26 |            15 |                            3 |                       9 |
+| 2024      |      24 |       7 |                       9 |            13 |                            0 |                       9 |
 | 2023      |      14 |       4 |                       7 |             7 |                            0 |                       4 |
 | 2022      |      10 |       8 |                       8 |             6 |                            0 |                       4 |
-| 2021      |       5 |       6 |                       4 |             4 |                            0 |                       3 |
+| 2021      |       5 |       6 |                       4 |             3 |                            0 |                       4 |
 | 2020      |       7 |       3 |                       2 |             3 |                            0 |                       5 |
 | 2019      |       2 |       3 |                       3 |             1 |                            0 |                       1 |
 | 2018      |       0 |       3 |                       0 |             2 |                            0 |                       1 |
 | 2017      |       0 |       3 |                       2 |             1 |                            0 |                       0 |
-| **Total** | **154** |  **83** |                  **95** |        **77** |                        **7** |                  **58** |
+| **Total** | **154** |  **83** |                  **99** |        **77** |                        **8** |                  **53** |
 
 \* 2026 counts run to December. Learning methods are assigned from titles and abstracts by keyword rules, so treat them as approximate.
 
@@ -48,10 +48,10 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 - [Surveys and Perspectives](#surveys-and-perspectives) (19)
 - [Control and Navigation](#control-and-navigation) (41)
 - [Locomotion and Gait Learning](#locomotion-and-gait-learning) (5)
-- [Manipulation and Cargo Delivery](#manipulation-and-cargo-delivery) (6)
+- [Manipulation and Cargo Delivery](#manipulation-and-cargo-delivery) (7)
 - [Swarms and Multi-Robot Control](#swarms-and-multi-robot-control) (18)
 - [Path and Motion Planning](#path-and-motion-planning) (15)
-- [Perception: Detection, Tracking and Localization](#perception-detection-tracking-and-localization) (18)
+- [Perception: Detection, Tracking and Localization](#perception-detection-tracking-and-localization) (17)
 - [Modeling and System Identification](#modeling-and-system-identification) (9)
 - [Design and Fabrication](#design-and-fabrication) (8)
 - [Foundation Models and LLMs](#foundation-models-and-llms) (7)
@@ -138,7 +138,7 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 *Learning or optimising how magnetic microrobots and soft millirobots swim, walk, roll or crawl.*
 
 - [Learning Soft Millirobot Multimodal Locomotion with Sim-to-Real Transfer](https://doi.org/10.1002/advs.202308881) - Advanced Science 2024.06. [code](https://github.com/sozgundemir/learning_soft_millirobot_multimodal_locomotion_with_sim_to_real) 🌟
-- [Adaptive Actuation of Magnetic Soft Robots Using Deep Reinforcement Learning](https://doi.org/10.1002/aisy.202200339) - Advanced Intelligent Systems 2023.01. [code](https://github.com/alantes/RL-for-MSRs) 🌟
+- [Adaptive Actuation of Magnetic Soft Robots Using Deep Reinforcement Learning](https://doi.org/10.1002/aisy.202200339) - Advanced Intelligent Systems 2023.01. [code](https://github.com/jianpengyao/RL-for-MSRs) 🌟
 - [Smart Magnetic Microrobots Learn to Swim with Deep Reinforcement Learning](https://doi.org/10.1002/aisy.202200023) - Advanced Intelligent Systems 2022.07.
 - [Task space adaptation via the learning of gait controllers of magnetic soft millirobots](https://doi.org/10.1177/02783649211021869) - IJRR 2021.06.
 - [Learning of Sub-optimal Gait Controllers for Magnetic Walking Soft Millirobots](https://doi.org/10.15607/RSS.2020.XVI.070) - RSS 2020.
@@ -147,6 +147,7 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 
 *Learning for pushing, grasping, transporting or assembling micro-objects and cells.*
 
+- [Machine-intelligent multimodal algebot for intracavitary chemotherapy](https://doi.org/10.1038/s41565-026-02195-0) - Nature Nanotechnology 2026.06.
 - [Reinforcement Learning-Controlled Magnetic Colloid for Micro-cargo Transport](https://doi.org/10.1021/acsami.6c02429) - ACS AMI 2026.05.
 - [Context-Aware Adaptive Shared Control for Magnetically-Driven Bimanual Dexterous Micromanipulation](https://arxiv.org/abs/2603.14388) - arXiv 2026.03.
 - [Hierarchical Multimodal Motion Control of Magnetic Pivot-Walking Millirobotic-Grippers for Autonomous Target Acquisition in Complex Terrains](https://doi.org/10.1109/TRO.2026.3675526) - IEEE T-RO 2026.03.
@@ -179,7 +180,7 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 
 ## Path and Motion Planning
 
-*Learned planners for navigating vessels, channels and cluttered or flowing environments.*
+*Planning paths and motions through vessels, channels and cluttered or flowing environments, with learned planners, or with classical planners combined with learned flow prediction or robot tracking.*
 
 - [Reinforcement learning enables autonomous microrobot navigation and intervention in simulated blood capillaries](https://doi.org/10.1038/s41598-026-77959-8) - Scientific Reports 2026.11. [arXiv](https://arxiv.org/abs/2606.26154)
 - [DDPG-Based Path Planning for Medical Microrobot Vascular Navigation](https://doi.org/10.54254/2755-2721/2026.ld38752) - Applied and Computational Engineering 2026.11.
@@ -204,7 +205,6 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 - [On the Pose Estimation of an Untethered Microrobot via Magnetic Localization and Optical Tracking](https://doi.org/10.3390/mi17101196) - Micromachines 2026.10.
 - [Vision-Guided Closed-Loop Autonomous Navigation of Light-Driven Janus Microbots](https://arxiv.org/abs/2610.21222) - arXiv 2026.10.
 - [Selective Class-Aware Refinement (SCAR) Method for Microrobot Detection in Ultrasound Images](https://doi.org/10.3390/s26185798) - Sensors 2026.09.
-- [Machine-intelligent multimodal algebot for intracavitary chemotherapy](https://doi.org/10.1038/s41565-026-02195-0) - Nature Nanotechnology 2026.06.
 - [Non-vision-based localization and feedback control of untethered magnetic microrobots with hall-effect magnetic sensors under actuation field interference](https://doi.org/10.1016/j.sna.2026.117688) - Sensors and Actuators A 2026.03.
 - [Synthetic X-ray-driven tracking and control of miniature medical devices](https://doi.org/10.1038/s42256-026-01190-3) - Nature Machine Intelligence 2026.02.
 - [Physics-Incorporated Sim-to-Real Image Synthesis for Pose and Depth Estimation of Microrobots](https://doi.org/10.1109/iros61738.2026.11776219) - IROS 2026. [code](https://github.com/QiangLiuSJTU/microrobot-sim2real) 🌟
@@ -263,7 +263,7 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 
 *Software environments, datasets and benchmarks for training and evaluating learning methods.*
 
-- [Minute-scale training for microrobot navigation](https://doi.org/10.1038/s42256-026-01305-w) - Nature Machine Intelligence 2026.09. [arXiv](https://arxiv.org/abs/2608.00854), [zenodo](https://doi.org/10.5281/zenodo.21719761), [code](https://github.com/yinghansun/mr-nav) 🌟
+- [Minute-scale training for microrobot navigation](https://doi.org/10.1038/s42256-026-01305-w) - Nature Machine Intelligence 2026.09. [arXiv](https://arxiv.org/abs/2608.00854), [dataset](https://doi.org/10.5281/zenodo.21719761), [code](https://github.com/yinghansun/mr-nav) 🌟
 - [MagRobot: An Open Simulator for Magnetically Navigated Robots](https://doi.org/10.1109/tro.2026.3716113) - IEEE T-RO 2026.07. [arXiv](https://arxiv.org/abs/2603.05992)
 - [MicroPush: A Lightweight Simulator for Sim-to-Real Microrobotic Pushing and Assembly](https://arxiv.org/abs/2602.23607) - arXiv 2026.02.
 - [Benchmarking Robust AI for Microrobot Detection with Ultrasound Imaging](https://doi.org/10.3390/act15010016) - Actuators 2025.12.
@@ -318,7 +318,7 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 - [Transport barriers for microswimmers in vortical flow](https://doi.org/10.1103/8dbk-lcpl) - Physical Review Research 2026.12. [arXiv](https://arxiv.org/abs/2509.16430)
 - [Reinforcement-learning-based navigation of squirmers in the wake of a circular cylinder](https://doi.org/10.1063/5.0355636) - Physics of Fluids 2026.12.
 - [Controlling defects and probing dynamics in active nematics with deep reinforcement learning](https://doi.org/10.1103/21r8-ncjj) - Physical Review Research 2026.12. [arXiv](https://arxiv.org/abs/2606.13721)
-- [Model inference from fluid flow in continuum theories of active matter](https://doi.org/10.1103/st8r-wrrd) - Physical Review E 2026.11. [arXiv](https://arxiv.org/abs/2607.20100)
+- [Model inference from fluid flow in continuum theories of active matter](https://doi.org/10.1103/st8r-wrrd) - Physical Review E 2026.12. [arXiv](https://arxiv.org/abs/2607.20100)
 - [Wall detection for a microswimmer in Stokesian flows by using hydrodynamic signals](https://doi.org/10.1039/d6sm00517a) - Soft Matter 2026.09.
 - [A critical assessment of reinforcement learning methods for microswimmer navigation in complex flows](https://doi.org/10.1140/epje/s10189-025-00522-2) - EPJ E 2025.10. [arXiv](https://arxiv.org/abs/2505.05525)
 - [Reinforcement learning of a biflagellate model microswimmer](https://doi.org/10.1140/epje/s10189-025-00513-3) - EPJ E 2025.08. [arXiv](https://arxiv.org/abs/2508.15561)
@@ -347,7 +347,7 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 
 *Learning for larger magnetically steered medical robots, whose methods often carry over to the micro scale.*
 
-- [Fast Online Learning for Magnetic Control](https://arxiv.org/abs/2612.32465) - arXiv 2026.12. [website](https://youtu.be/iWSzhpx7Tc8)
+- [Fast Online Learning for Magnetic Control](https://arxiv.org/abs/2612.32465) - arXiv 2026.12. [video](https://youtu.be/iWSzhpx7Tc8)
 - [Data-Driven Fixed-Step Discrete-Time Sliding-Mode Pose Control of Magnetically Actuated Capsule Under Disturbances](https://doi.org/10.1109/tie.2026.3764672) - IEEE T-IE 2026.12.
 - [L-MSP: A language-conditioned predictive framework for robust magnetic state estimation and active safety control in continuum robots](https://doi.org/10.1016/j.birob.2026.100383) - Biomimetic Intelligence and Robotics 2026.11.
 - [AI-Based Magnetic Pose Estimation for Small Magnets Toward Intravascular Catheter Tracking](https://doi.org/10.1109/tmrb.2026.3753710) - IEEE T-MRB 2026.11.
