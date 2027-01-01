@@ -6,7 +6,7 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 
 **Daily updates.** A [free bot](.github/workflows/daily-update.yml) searches arXiv, OpenAlex, Crossref, PubMed and Semantic Scholar every day. Between them these sources index journals and conferences from all major publishers, including IEEE, Springer Nature, Wiley, Elsevier, ACS, RSC and MDPI. Papers the bot is unsure about wait for review in [NEW_PAPERS.md](NEW_PAPERS.md). Keyword search still misses some papers, so suggestions are welcome.
 
-> 154 core papers + 83 related papers, 18 with open-source code (8%). Last updated: 2026-12-29.
+> 154 core papers + 84 related papers, 18 with open-source code (8%). Last updated: 2027-01-01.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/paper_growth_dark.svg">
@@ -25,7 +25,7 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 
 | Year      |    Core | Related | RL & imitation learning | Deep learning | Language & foundation models | Other ML & optimisation |
 | --------- | ------: | ------: | ----------------------: | ------------: | ---------------------------: | ----------------------: |
-| 2026*     |      63 |      22 |                      38 |            26 |                            5 |                      16 |
+| 2026      |      63 |      23 |                      39 |            26 |                            5 |                      16 |
 | 2025      |      29 |      24 |                      26 |            15 |                            3 |                       9 |
 | 2024      |      24 |       7 |                       9 |            13 |                            0 |                       9 |
 | 2023      |      14 |       4 |                       7 |             7 |                            0 |                       4 |
@@ -35,9 +35,9 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 | 2019      |       2 |       3 |                       3 |             1 |                            0 |                       1 |
 | 2018      |       0 |       3 |                       0 |             2 |                            0 |                       1 |
 | 2017      |       0 |       3 |                       2 |             1 |                            0 |                       0 |
-| **Total** | **154** |  **83** |                  **99** |        **77** |                        **8** |                  **53** |
+| **Total** | **154** |  **84** |                 **100** |        **77** |                        **8** |                  **53** |
 
-\* 2026 counts run to December. Learning methods are assigned from titles and abstracts by keyword rules, so treat them as approximate.
+Learning methods are assigned from titles and abstracts by keyword rules, so treat them as approximate.
 
 <!-- stats-table:end -->
 
@@ -57,7 +57,7 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 - [Foundation Models and LLMs](#foundation-models-and-llms) (7)
 - [Simulators, Datasets and Benchmarks](#simulators-datasets-and-benchmarks) (5)
 - [Hardware and Software Platforms](#hardware-and-software-platforms) (3)
-- [Related: Learning for Other Microswimmers and Active Matter](#related-learning-for-other-microswimmers-and-active-matter) (50)
+- [Related: Learning for Other Microswimmers and Active Matter](#related-learning-for-other-microswimmers-and-active-matter) (51)
 - [Related: Magnetic Continuum Robots, Catheters and Capsules](#related-magnetic-continuum-robots-catheters-and-capsules) (33)
 - [Acknowledgements](#acknowledgements)
 
@@ -309,6 +309,7 @@ Pull requests for new papers and code are very welcome; see [Contributing](#cont
 
 #### Chemical and biohybrid micromotors
 
+- [Reinforcement learning of circling-and-wandering under information-scarce conditions](https://arxiv.org/abs/2612.49282) - arXiv 2026.12.
 - [Deep Learning Assisted Motion Behavior Analysis of Catalytic Micromotors Based on Trajectory and Optical Flow](https://doi.org/10.1021/acs.nanolett.6c01373) - Nano Letters 2026.06.
 - [Motion Enhanced Multi-Level Tracker (MEMTrack): A Deep Learning-Based Approach to Microrobot Tracking in Dense and Low-Contrast Environments](https://doi.org/10.1002/aisy.202300590) - Advanced Intelligent Systems 2024.02. [code](https://github.com/sawhney-medha/MEMTrack) 🌟
 - [Tracking Janus microswimmers in 3D with machine learning](https://doi.org/10.1039/D2SM00930G) - Soft Matter 2022.09.

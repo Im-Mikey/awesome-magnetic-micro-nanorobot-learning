@@ -145,3 +145,4 @@
 2026-12-29	upgrade	doi:10.1109/robio55434.2022.10012018	Deep Reinforcement Learning-Based Control for Stomach Coverage Scanning of Wireless Capsule Endoscopy
 2026-12-29	exclude	doi:10.1002/adrr.202600008	Reinforcement Learning of Giant Swing Motions for a Life-Sized Dual-Arm Robot
 2026-12-29	exclude	doi:10.63713/nib527	Smart Nanorobots for Selective Cancer Elimination: The Next Generation of Therapeutic Precision: A conceptual study
+2027-01-01	include	arxiv:2612.49282	Reinforcement learning of circling-and-wandering under information-scarce conditions
